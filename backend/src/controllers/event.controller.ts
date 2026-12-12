@@ -121,6 +121,75 @@ export const createEvent = async (
   }
 };
 
+export const updateEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid event ID" });
+  }
+
+  const body: unknown = req.body;
+  if (!isRecord(body)) {
+    return res.status(400).json({ message: "Invalid event details" });
+  }
+
+  try {
+    const event = await Event.findById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    event.set({
+      eventCode: body.eventCode,
+      name: body.name,
+      venue: body.venue,
+      category: body.category,
+      startsAt: body.startsAt,
+      ticketPrice: body.ticketPrice,
+      availableSeats: body.availableSeats,
+    });
+    await event.save();
+
+    return res.status(200).json({
+      message: "Event updated successfully",
+      event: serializeEvent(event),
+    });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      return res.status(400).json({ message: "Invalid event details" });
+    }
+
+    if (isDuplicateKeyError(error)) {
+      return res.status(409).json({ message: "Event code already exists" });
+    }
+
+    return next(error);
+  }
+};
+
+export const deleteEvent = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid event ID" });
+  }
+
+  try {
+    const event = await Event.findByIdAndDelete(req.params.id);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    return res.status(200).json({ message: "Event deleted successfully" });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const listUpcomingEvents = async (_req: Request, res: Response) => {
   const events = await Event.find({ startsAt: { $gt: new Date() } }).sort({
     startsAt: 1,

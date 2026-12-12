@@ -1,8 +1,10 @@
 import { Router } from "express";
 import {
   createEvent,
+  deleteEvent,
   listUpcomingEvents,
   searchEvents,
+  updateEvent,
 } from "../controllers/event.controller";
 import {
   authenticateToken,
@@ -14,5 +16,7 @@ const router = Router();
 router.get("/search", searchEvents);
 router.get("/", listUpcomingEvents);
 router.post("/", authenticateToken, requireRole("admin"), createEvent);
+router.put("/:id", authenticateToken, requireRole("admin"), updateEvent);
+router.delete("/:id", authenticateToken, requireRole("admin"), deleteEvent);
 
 export default router;
