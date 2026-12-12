@@ -46,6 +46,30 @@ export async function postJson<T>(
   payload: unknown,
   options: Pick<JsonRequestOptions, "accessToken"> = {}
 ): Promise<T> {
+  return writeJson<T>("POST", path, payload, options);
+}
+
+export async function putJson<T>(
+  path: string,
+  payload: unknown,
+  options: Pick<JsonRequestOptions, "accessToken"> = {}
+): Promise<T> {
+  return writeJson<T>("PUT", path, payload, options);
+}
+
+export async function deleteJson<T>(
+  path: string,
+  options: Pick<JsonRequestOptions, "accessToken"> = {}
+): Promise<T> {
+  return writeJson<T>("DELETE", path, undefined, options);
+}
+
+async function writeJson<T>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  payload: unknown,
+  options: Pick<JsonRequestOptions, "accessToken">
+): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -54,9 +78,9 @@ export async function postJson<T>(
   }
 
   const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: "POST",
+    method,
     headers,
-    body: JSON.stringify(payload),
+    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
   });
   return readJson<T>(response);
 }

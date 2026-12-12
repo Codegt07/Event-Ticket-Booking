@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EventCard } from "../components/EventCard";
 import { FormField } from "../components/FormField";
@@ -52,6 +52,30 @@ function EventFiltersForm({
   onClear,
 }: EventFiltersFormProps) {
   const [filters, setFilters] = useState(initialFilters);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const activeFilterCount = Object.entries(filters).filter(
+    ([name, value]) => name !== "name" && value.trim()
+  ).length;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (showMoreFilters && !dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
+    } else if (!showMoreFilters && dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
+    }
+  }, [showMoreFilters]);
 
   function updateFilter(name: keyof EventFilters, value: string) {
     setFilters((current) => ({ ...current, [name]: value }));
@@ -59,6 +83,7 @@ function EventFiltersForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setShowMoreFilters(false);
     onSubmit(filters);
   }
 
@@ -72,114 +97,184 @@ function EventFiltersForm({
       minPrice: "",
       maxPrice: "",
     });
+    setShowMoreFilters(false);
     onClear();
   }
 
   return (
     <form
-      className="rounded border border-line bg-[#fffdfa] p-[31px] max-[700px]:px-[18px] max-[700px]:py-[23px]"
+      className="relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded border border-line bg-[#fffdfa] p-2 max-[700px]:grid-cols-[minmax(0,1fr)_auto]"
       onSubmit={handleSubmit}
     >
-      <div className="mb-[25px] flex items-center justify-between gap-5 max-[700px]:items-start">
-        <div>
-          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
-            Find the right event
-          </p>
-          <h2 className="mt-1.5 mb-0 font-editorial text-[28px] leading-[1.2] text-ink max-[700px]:text-[25px]">
-            What sounds good?
-          </h2>
-        </div>
-        <button
-          className="cursor-pointer border-0 bg-transparent py-2 text-sm font-semibold text-crimson underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
-          type="button"
-          onClick={handleClear}
-        >
-          Clear filters
-        </button>
-      </div>
-
-      <div className="grid grid-cols-4 gap-x-4 gap-y-5 max-[1020px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
-        <FormField
+      <div className="min-w-0">
+        <label className="sr-only" htmlFor="event-name">
+          Event name
+        </label>
+        <input
+          className="min-h-11 w-full rounded-sm border border-transparent bg-transparent px-3 text-base text-ink outline-none transition placeholder:text-muted focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
           id="event-name"
-          label="Event name"
           type="search"
+          placeholder="Search events, artists or venues"
           value={filters.name}
           onChange={(event) => updateFilter("name", event.target.value)}
         />
-        <FormField
-          id="event-venue"
-          label="Venue"
-          type="search"
-          value={filters.venue}
-          onChange={(event) => updateFilter("venue", event.target.value)}
-        />
-        <div className="grid gap-2">
-          <label
-            className="text-sm font-semibold text-ink"
-            htmlFor="event-category"
-          >
-            Category
-          </label>
-          <select
-            className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
-            id="event-category"
-            value={filters.category}
-            onChange={(event) => updateFilter("category", event.target.value)}
-          >
-            <option value="">All categories</option>
-            {eventCategories.map((category) => (
-              <option key={category.value} value={category.value}>
-                {category.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <FormField
-          id="event-start-date"
-          label="From"
-          type="date"
-          value={filters.startDate}
-          onChange={(event) => updateFilter("startDate", event.target.value)}
-        />
-        <FormField
-          id="event-end-date"
-          label="To"
-          type="date"
-          value={filters.endDate}
-          onChange={(event) => updateFilter("endDate", event.target.value)}
-        />
-        <FormField
-          id="event-min-price"
-          label="Minimum price"
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={filters.minPrice}
-          onChange={(event) => updateFilter("minPrice", event.target.value)}
-        />
-        <FormField
-          id="event-max-price"
-          label="Maximum price"
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={filters.maxPrice}
-          onChange={(event) => updateFilter("maxPrice", event.target.value)}
-        />
       </div>
-      <div className="mt-6 flex items-center justify-between gap-5 border-t border-line pt-5 max-[700px]:items-stretch max-[700px]:flex-col">
-        <p className="m-0 text-[13px] leading-[1.5] text-muted">
-          Leave a field blank to keep that filter open.
-        </p>
-        <button
-          className="inline-flex min-h-[49px] items-center justify-center gap-5 rounded-sm border-0 bg-crimson px-[18px] text-[15px] font-bold text-white transition hover:-translate-y-px hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:w-full"
-          type="submit"
+      <button
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-crimson px-5 text-sm font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:col-start-1"
+        type="submit"
+      >
+        Search <span aria-hidden="true">↗</span>
+      </button>
+      <button
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-line bg-white px-4 text-sm font-bold text-ink transition hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:col-start-2"
+        type="button"
+        aria-expanded={showMoreFilters}
+        aria-haspopup="dialog"
+        aria-controls="event-more-filters"
+        onClick={() => setShowMoreFilters(true)}
+      >
+        <svg
+          aria-hidden="true"
+          className="size-4"
+          fill="none"
+          viewBox="0 0 20 20"
         >
-          Search events <span className="text-lg font-normal" aria-hidden="true">↗</span>
-        </button>
-      </div>
+          <path
+            d="M3 5h14M5.5 10h9M8 15h4"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+        Filters
+        {activeFilterCount > 0 && (
+          <span className="text-crimson">({activeFilterCount})</span>
+        )}
+      </button>
+
+      <dialog
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-md border border-line bg-[#fffdfa] p-0 text-ink shadow-2xl backdrop:bg-black/50"
+        id="event-more-filters"
+        ref={dialogRef}
+        aria-labelledby="event-filters-title"
+        onClose={() => setShowMoreFilters(false)}
+        onCancel={(event) => {
+          event.preventDefault();
+          setShowMoreFilters(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setShowMoreFilters(false);
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setShowMoreFilters(false);
+          }
+        }}
+      >
+        <div className="flex items-start justify-between gap-5 border-b border-line px-6 py-5 max-[700px]:px-4">
+          <div>
+            <h2
+              className="m-0 font-editorial text-[28px] leading-tight text-ink"
+              id="event-filters-title"
+            >
+              Refine your search
+            </h2>
+            <p className="mt-2 mb-0 text-sm text-muted">
+              Narrow events by category, venue, date or price.
+            </p>
+          </div>
+          <button
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-xl text-ink hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-crimson-soft"
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setShowMoreFilters(false)}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+        <div className="grid gap-5 px-6 py-6 sm:grid-cols-2 max-[700px]:px-4">
+          <div className="grid gap-2">
+            <label
+              className="text-sm font-semibold text-ink"
+              htmlFor="event-category"
+            >
+              Category
+            </label>
+            <select
+              className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
+              id="event-category"
+              value={filters.category}
+              onChange={(event) => updateFilter("category", event.target.value)}
+            >
+              <option value="">All categories</option>
+              {eventCategories.map((category) => (
+                <option key={category.value} value={category.value}>
+                  {category.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <FormField
+            id="event-venue"
+            label="Venue"
+            type="search"
+            value={filters.venue}
+            onChange={(event) => updateFilter("venue", event.target.value)}
+          />
+          <FormField
+            id="event-start-date"
+            label="From"
+            type="date"
+            value={filters.startDate}
+            onChange={(event) => updateFilter("startDate", event.target.value)}
+          />
+          <FormField
+            id="event-end-date"
+            label="To"
+            type="date"
+            value={filters.endDate}
+            onChange={(event) => updateFilter("endDate", event.target.value)}
+          />
+          <FormField
+            id="event-min-price"
+            label="Minimum price"
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={filters.minPrice}
+            onChange={(event) => updateFilter("minPrice", event.target.value)}
+          />
+          <FormField
+            id="event-max-price"
+            label="Maximum price"
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={filters.maxPrice}
+            onChange={(event) => updateFilter("maxPrice", event.target.value)}
+          />
+        </div>
+        <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t border-line bg-[#fffdfa] px-6 py-4 max-[700px]:px-4">
+          <button
+            className="min-h-11 rounded-sm px-3 text-sm font-semibold text-muted underline underline-offset-2 hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-crimson-soft"
+            type="button"
+            onClick={handleClear}
+          >
+            Clear all
+          </button>
+          <button
+            className="inline-flex min-h-11 items-center justify-center rounded-sm bg-crimson px-5 text-sm font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+            type="submit"
+          >
+            Apply filters
+          </button>
+        </div>
+      </dialog>
     </form>
   );
 }
@@ -254,8 +349,8 @@ export default function EventsPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className="px-[5.3%] pt-[77px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-12 max-[700px]:pb-[62px]">
-        <section className="mb-[42px] max-w-[760px] max-[700px]:mb-7">
+      <main className="px-[5.3%] pt-[58px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-8 max-[700px]:pb-[62px]">
+        <section className="mb-8 max-w-[760px] max-[700px]:mb-6">
           <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
             Make a plan worth leaving home for
           </p>
@@ -276,7 +371,7 @@ export default function EventsPage() {
         />
 
         <section
-          className="mt-[62px] max-[700px]:mt-[45px]"
+          className="mt-8 max-[700px]:mt-7"
           aria-labelledby="event-results-title"
           aria-live="polite"
         >
@@ -315,14 +410,39 @@ export default function EventsPage() {
             </div>
           )}
           {!loading && !error && events.length > 0 && (
-            <div className="grid grid-cols-3 gap-[18px] max-[1020px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-[13px]">
-              {events.map((event) => (
-                <EventCard
-                  event={event}
-                  key={`${event.id}-${event.availableSeats}`}
-                  accessToken={accessToken}
-                />
-              ))}
+            <div className="grid gap-9">
+              <EventCard
+                event={events[0]}
+                key={`${events[0].id}-${events[0].availableSeats}`}
+                accessToken={accessToken}
+                featured
+              />
+              {events.length > 1 && (
+                <div>
+                  <div className="mb-5 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
+                        Keep exploring
+                      </p>
+                      <h3 className="mt-2 mb-0 font-editorial text-[27px] leading-tight text-ink">
+                        More moments ahead
+                      </h3>
+                    </div>
+                    <span className="text-sm text-muted max-[700px]:hidden">
+                      {events.length - 1} more to discover
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-[18px] max-[1020px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-[13px]">
+                    {events.slice(1).map((event) => (
+                      <EventCard
+                        event={event}
+                        key={`${event.id}-${event.availableSeats}`}
+                        accessToken={accessToken}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>

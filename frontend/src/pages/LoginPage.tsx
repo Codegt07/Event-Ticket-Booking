@@ -10,6 +10,7 @@ type LoginResponse = {
   token: string;
   user: {
     name: string;
+    role: "admin" | "user";
   };
 };
 
@@ -31,12 +32,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(() => getRouteNotice(location.state));
+  const [userRole, setUserRole] = useState<"admin" | "user" | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSuccess(null);
+    setUserRole(null);
     setLoading(true);
 
     try {
@@ -45,6 +48,7 @@ export default function LoginPage() {
         password,
       });
       window.localStorage.setItem("moment.accessToken", result.token);
+      setUserRole(result.user.role);
       setSuccess(`Welcome back, ${result.user.name}.`);
     } catch (requestError) {
       setError(
@@ -75,6 +79,14 @@ export default function LoginPage() {
       }
     >
       {success && <FormNotice message={success} variant="success" />}
+      {success && userRole === "admin" && (
+        <Link
+          className="mt-4 inline-flex text-sm font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+          to="/admin"
+        >
+          Open admin event management
+        </Link>
+      )}
       {error && <FormNotice message={error} variant="error" />}
       <form className="mt-[30px] grid gap-[18px]" onSubmit={handleSubmit}>
         <FormField

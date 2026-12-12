@@ -3,6 +3,7 @@ import {
   addEventSeats,
   createEvent,
   deleteEvent,
+  listOwnedEvents,
   listUpcomingEvents,
   searchEvents,
   updateEvent,
@@ -16,6 +17,7 @@ import {
 const router = Router();
 
 router.get("/search", searchEvents);
+router.get("/mine", authenticateToken, requireRole("admin"), listOwnedEvents);
 router.get("/", listUpcomingEvents);
 router.post("/", authenticateToken, requireRole("admin"), createEvent);
 router.post(
@@ -24,7 +26,7 @@ router.post(
   requireRole("admin"),
   addEventSeats
 );
-router.post("/:id/book", authenticateToken, bookEvent);
+router.post("/:id/book", authenticateToken, requireRole("user"), bookEvent);
 router.put("/:id", authenticateToken, requireRole("admin"), updateEvent);
 router.delete("/:id", authenticateToken, requireRole("admin"), deleteEvent);
 

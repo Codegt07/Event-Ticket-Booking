@@ -17,6 +17,7 @@ const JWT_SECRET = "test-only-jwt-secret-for-add-seats-tests";
 const originalJwtSecret = process.env.JWT_SECRET;
 const EVENTS_URL = "/api/events";
 const eventDetails: IEvent = {
+  ownerId: "admin-789",
   eventCode: "EVT-2030-201",
   name: "Seats Event",
   venue: "Main Hall",
@@ -102,6 +103,22 @@ describe("POST /api/events/:id/add-seats", () => {
     expect(res.body.message).toBe("Seats added successfully");
     expect(res.body.event.availableSeats).toBe(200);
     expect((await Event.findById(event.id))?.availableSeats).toBe(200);
+  });
+
+  it("prevents an admin from adding seats to another admin's event", async () => {
+    const event = await createEvent();
+    const otherAdminToken = jwt.sign(
+      { role: "admin" },
+      JWT_SECRET,
+      { subject: "admin-other", expiresIn: "1h" }
+    );
+    const res = await request(app)
+      .post(`${EVENTS_URL}/${event.id}/add-seats`)
+      .set("Authorization", `Bearer ${otherAdminToken}`)
+      .send({ seats: 50 });
+
+    expect(res.status).toBe(404);
+    expect((await Event.findById(event.id))?.availableSeats).toBe(150);
   });
 
   it.each([

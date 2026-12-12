@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -32,7 +33,10 @@ const event = {
   startsAt: "2030-07-14T19:00:00.000Z",
   ticketPrice: 75.5,
   availableSeats: 18,
+  imageUrl: "https://images.example.test/garden.jpg",
 };
+const userToken = "header.eyJyb2xlIjoidXNlciJ9.signature";
+const adminToken = "header.eyJyb2xlIjoiYWRtaW4ifQ.signature";
 
 beforeEach(() => {
   window.history.replaceState({}, "", "/events");
@@ -55,7 +59,7 @@ afterEach(() => {
 describe("event discovery", () => {
   it("loads and displays event details from the public search endpoint", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
-    render(<App />);
+    const { container } = render(<App />);
 
     expect(
       await screen.findByRole("heading", { name: "Live in the Garden" })
@@ -63,10 +67,51 @@ describe("event discovery", () => {
     expect(screen.getByText("Riverside Hall")).toBeInTheDocument();
     expect(screen.getByText("75.50")).toBeInTheDocument();
     expect(screen.getByText("per ticket")).toBeInTheDocument();
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      event.imageUrl
+    );
     expect(mockFetch).toHaveBeenCalledWith(
       "http://localhost:5000/api/events/search",
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  it("features the next event and keeps the remaining cards in a grid", async () => {
+    const laterEvents = [
+      event,
+      {
+        ...event,
+        id: "event-2",
+        name: "Ideas After Dark",
+        category: "conference",
+        imageUrl: undefined,
+      },
+      {
+        ...event,
+        id: "event-3",
+        name: "The Weekend League",
+        category: "sports",
+        imageUrl: undefined,
+      },
+    ];
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: laterEvents }));
+    render(<App />);
+
+    expect(
+      await screen.findByRole("article", {
+        name: "Featured event: Live in the Garden",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("article", { name: "Event: Ideas After Dark" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("article", { name: "Event: The Weekend League" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "More moments ahead" })
+    ).toBeInTheDocument();
   });
 
   it("applies a category passed from a landing-page link", async () => {
@@ -74,10 +119,37 @@ describe("event discovery", () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
     render(<App />);
 
+    expect(await screen.findByRole("button", { name: /filters/i }))
+      .toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
     expect(await screen.findByLabelText("Category")).toHaveValue("concert");
     expect(mockFetch).toHaveBeenCalledWith(
       "http://localhost:5000/api/events/search?category=concert",
       expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("opens and closes advanced filters in a dialog", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Refine your search",
+    });
+    expect(dialog).toBeInTheDocument();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    await screen.findByRole("dialog", { name: "Refine your search" });
+    fireEvent.click(screen.getByRole("button", { name: "Close filters" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     );
   });
 
@@ -86,7 +158,13 @@ describe("event discovery", () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
     render(<App />);
 
-    fireEvent.click(screen.getByRole("link", { name: /live music/i }));
+    fireEvent.click(
+      within(
+        screen.getByRole("region", {
+          name: /what are you in the mood for/i,
+        })
+      ).getByRole("link", { name: /live music/i })
+    );
 
     expect(await screen.findByLabelText("Category")).toHaveValue("concert");
     expect(mockFetch).toHaveBeenCalledWith(
@@ -117,7 +195,7 @@ describe("event discovery", () => {
   });
 
   it("books the selected ticket quantity with the saved access token", async () => {
-    storedValues.set("moment.accessToken", "test-access-token");
+    storedValues.set("moment.accessToken", userToken);
     mockFetch
       .mockResolvedValueOnce(jsonResponse({ events: [event] }))
       .mockResolvedValueOnce(
@@ -153,11 +231,27 @@ describe("event discovery", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
-          Authorization: "Bearer test-access-token",
+          Authorization: `Bearer ${userToken}`,
         }),
         body: JSON.stringify({ tickets: 2 }),
       })
     );
+  });
+
+  it("does not offer booking controls to organizer accounts", async () => {
+    storedValues.set("moment.accessToken", adminToken);
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Live in the Garden" });
+
+    expect(
+      screen.getByText("Organizer accounts can’t book tickets.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /book tickets/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tickets")).not.toBeInTheDocument();
   });
 
   it("directs signed-out visitors to log in before booking", async () => {
@@ -176,6 +270,7 @@ describe("event discovery", () => {
     fireEvent.change(screen.getByLabelText("Event name"), {
       target: { value: "Live & loud" },
     });
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
     fireEvent.change(screen.getByLabelText("Venue"), {
       target: { value: "Riverside Hall" },
     });
@@ -194,7 +289,7 @@ describe("event discovery", () => {
     fireEvent.change(screen.getByLabelText("Maximum price"), {
       target: { value: "100" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /search events/i }));
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
 
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
     const requestUrl = new URL(mockFetch.mock.calls[1][0]);

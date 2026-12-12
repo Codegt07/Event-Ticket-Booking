@@ -11,6 +11,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"user" | "admin">("user");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +21,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await postJson("/api/auth/register", { name, email, password });
+      await postJson("/api/auth/register", { name, email, password, role });
       navigate("/login", {
         state: { notice: "Account created. Log in to continue." },
       });
@@ -72,6 +73,30 @@ export default function RegisterPage() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
+        <div className="grid gap-2">
+          <label className="text-sm font-semibold text-ink" htmlFor="role">
+            Account type
+          </label>
+          <select
+            className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
+            id="role"
+            value={role}
+            onChange={(event) => {
+              const selectedRole = event.target.value;
+              if (selectedRole === "user" || selectedRole === "admin") {
+                setRole(selectedRole);
+              }
+            }}
+          >
+            <option value="user">Customer</option>
+            <option value="admin">Admin (event organizer)</option>
+          </select>
+          {role === "admin" && (
+            <p className="m-0 text-[13px] leading-5 text-muted">
+              Organizers can manage only events they create with this account.
+            </p>
+          )}
+        </div>
         <FormField
           id="password"
           label="Password"

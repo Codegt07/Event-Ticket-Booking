@@ -5,6 +5,7 @@ export type Event = {
   eventCode: string;
   name: string;
   venue: string;
+  imageUrl?: string;
   category: EventCategory;
   startsAt: string;
   ticketPrice: number;

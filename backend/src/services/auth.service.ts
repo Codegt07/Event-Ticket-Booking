@@ -6,6 +6,7 @@ export interface RegisterInput {
   name: unknown;
   email: unknown;
   password: unknown;
+  role?: unknown;
 }
 
 export interface RegisterResult {
@@ -15,6 +16,7 @@ export interface RegisterResult {
     id: string;
     name: string;
     email: string;
+    role: IUserDocument["role"];
   };
 }
 
@@ -62,6 +64,11 @@ export const registerUser = async (
     throw new Error("Password must be at least 6 characters");
   }
 
+  const role = input.role === undefined ? "user" : input.role;
+  if (role !== "user" && role !== "admin") {
+    throw new Error("Role must be user or admin");
+  }
+
   const existingUser = await User.findOne({ email });
   if (existingUser) {
     return {
@@ -75,6 +82,7 @@ export const registerUser = async (
     name: input.name.trim(),
     email,
     password: passwordHash,
+    role,
   });
 
   return {
@@ -84,6 +92,7 @@ export const registerUser = async (
       id: createdUser.id,
       name: createdUser.name,
       email: createdUser.email,
+      role: createdUser.role,
     },
   };
 };

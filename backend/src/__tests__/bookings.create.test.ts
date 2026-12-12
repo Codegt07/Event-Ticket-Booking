@@ -34,6 +34,10 @@ const userToken = jwt.sign({ role: "user" }, JWT_SECRET, {
   subject: USER_ID,
   expiresIn: "1h",
 });
+const adminToken = jwt.sign({ role: "admin" }, JWT_SECRET, {
+  subject: new mongoose.Types.ObjectId().toString(),
+  expiresIn: "1h",
+});
 const createEvent = (overrides: Partial<IEvent> = {}) =>
   Event.create({ ...eventDetails, ...overrides });
 
@@ -110,6 +114,19 @@ describe("POST /api/events/:id/book", () => {
     const booking = await Booking.findById(res.body.booking.id);
     expect(booking?.user.toString()).toBe(USER_ID);
     expect(booking?.event.toString()).toBe(event.id);
+  });
+
+  it("rejects organizer accounts without changing event availability", async () => {
+    const event = await createEvent();
+    const res = await request(app)
+      .post(`${EVENTS_URL}/${event.id}/book`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ tickets: 1 });
+
+    expect(res.status).toBe(403);
+    expect(res.body.message).toBe("Insufficient permissions");
+    expect((await Event.findById(event.id))?.availableSeats).toBe(10);
+    expect(await Booking.countDocuments()).toBe(0);
   });
 
   it.each([

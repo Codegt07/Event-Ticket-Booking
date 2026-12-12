@@ -7,6 +7,7 @@ export const register = async (req: Request, res: Response) => {
       name: req.body?.name,
       email: req.body?.email,
       password: req.body?.password,
+      role: req.body?.role,
     });
 
     if (result.status === 409) {

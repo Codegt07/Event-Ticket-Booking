@@ -17,6 +17,7 @@ const JWT_SECRET = "test-only-jwt-secret-for-event-update-delete-tests";
 const originalJwtSecret = process.env.JWT_SECRET;
 const EVENTS_URL = "/api/events";
 const eventDetails: IEvent = {
+  ownerId: "admin-456",
   eventCode: "EVT-2030-101",
   name: "Original Event",
   venue: "Main Hall",
@@ -29,6 +30,11 @@ const eventDetails: IEvent = {
 const eventsCollection = () => mongoose.connection.collection("events");
 const tokenFor = (role: "user" | "admin") =>
   jwt.sign({ role }, JWT_SECRET, { subject: `${role}-456`, expiresIn: "1h" });
+const tokenForOtherAdmin = () =>
+  jwt.sign({ role: "admin" }, JWT_SECRET, {
+    subject: "admin-other",
+    expiresIn: "1h",
+  });
 
 beforeAll(async () => {
   if (!MONGO_URI) {
@@ -120,6 +126,17 @@ describe("PUT /api/events/:id", () => {
     expect((await Event.findById(event.id))?.name).toBe("Updated Event");
   });
 
+  it("prevents an admin from updating another admin's event", async () => {
+    const event = await Event.create(eventDetails);
+    const res = await request(app)
+      .put(`${EVENTS_URL}/${event.id}`)
+      .set("Authorization", `Bearer ${tokenForOtherAdmin()}`)
+      .send({ ...eventDetails, name: "Unauthorized Update" });
+
+    expect(res.status).toBe(404);
+    expect((await Event.findById(event.id))?.name).toBe(eventDetails.name);
+  });
+
   it("rejects invalid event details without changing the saved event", async () => {
     const event = await Event.create(eventDetails);
     const res = await request(app)
@@ -199,6 +216,16 @@ describe("DELETE /api/events/:id", () => {
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Event deleted successfully");
     expect(await Event.exists({ _id: event.id })).toBeNull();
+  });
+
+  it("prevents an admin from deleting another admin's event", async () => {
+    const event = await Event.create(eventDetails);
+    const res = await request(app)
+      .delete(`${EVENTS_URL}/${event.id}`)
+      .set("Authorization", `Bearer ${tokenForOtherAdmin()}`);
+
+    expect(res.status).toBe(404);
+    expect(await Event.exists({ _id: event.id })).not.toBeNull();
   });
 
   it("returns not found when deleting an unknown event", async () => {

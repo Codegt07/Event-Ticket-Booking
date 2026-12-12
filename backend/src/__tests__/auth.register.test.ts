@@ -61,6 +61,7 @@ describe("POST /api/auth/register", () => {
       expect(res.body.user.id ?? res.body.user._id).toBeDefined();
       expect(res.body.user.name).toBe(validUser.name);
       expect(res.body.user.email).toBe(validUser.email);
+      expect(res.body.user.role).toBe("user");
     });
 
     it("should not expose the password in the response", async () => {
@@ -102,6 +103,27 @@ describe("POST /api/auth/register", () => {
 
       expect(res.status).toBe(201);
     });
+
+    it("should create an administrator account when the role is selected", async () => {
+      const res = await request(app)
+        .post(REGISTER_URL)
+        .send({ ...validUser, role: "admin" });
+
+      expect(res.status).toBe(201);
+      expect(res.body.user.role).toBe("admin");
+      const saved = await usersCollection().findOne({ email: validUser.email });
+      expect(saved?.role).toBe("admin");
+    });
+
+    it("should reject roles other than user or admin", async () => {
+      const res = await request(app)
+        .post(REGISTER_URL)
+        .send({ ...validUser, role: "superadmin" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe("Role must be user or admin");
+      expect(await usersCollection().countDocuments()).toBe(0);
+    });
   });
 
   describe("duplicate email (409)", () => {
@@ -115,6 +137,20 @@ describe("POST /api/auth/register", () => {
       expect(res.status).toBe(409);
       expect(res.body).toHaveProperty("message");
       expect(await usersCollection().countDocuments()).toBe(1);
+    });
+
+    it("should not let an existing email register a second role", async () => {
+      await request(app).post(REGISTER_URL).send(validUser).expect(201);
+
+      const res = await request(app)
+        .post(REGISTER_URL)
+        .send({ ...validUser, role: "admin" });
+
+      expect(res.status).toBe(409);
+      expect(await usersCollection().countDocuments()).toBe(1);
+      expect(
+        (await usersCollection().findOne({ email: validUser.email }))?.role
+      ).toBe("user");
     });
 
     it("should treat duplicate email check as case-insensitive", async () => {

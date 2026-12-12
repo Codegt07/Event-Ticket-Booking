@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import BookingsPage from "./pages/BookingsPage";
 import { SiteHeader } from "./components/SiteHeader";
@@ -6,6 +7,91 @@ import RegisterPage from "./pages/RegisterPage";
 import EventsPage from "./pages/EventsPage";
 import { eventCategories } from "./data/eventCategories";
 import { SiteShell } from "./components/SiteShell";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminEventsPage from "./pages/AdminEventsPage";
+
+const landingEventHighlights = [
+  {
+    name: "Neon Hours: Live",
+    category: "Live music",
+    categoryValue: "concert",
+    imageUrl:
+      "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=85",
+  },
+  {
+    name: "A Midsummer Room",
+    category: "Theatre",
+    categoryValue: "theatre",
+    imageUrl:
+      "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=85",
+  },
+  {
+    name: "The Weekend League",
+    category: "Sport",
+    categoryValue: "sports",
+    imageUrl:
+      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=85",
+  },
+];
+
+type LandingEventVisualProps = {
+  event: (typeof landingEventHighlights)[number];
+  className?: string;
+  featured?: boolean;
+};
+
+function LandingEventVisual({
+  event,
+  className = "",
+  featured = false,
+}: LandingEventVisualProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <Link
+      className={`group relative min-h-0 overflow-hidden rounded-sm bg-[linear-gradient(135deg,#f6dfdd_0%,#d99891_100%)] text-white no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft ${className}`}
+      to={`/events?category=${event.categoryValue}`}
+    >
+      {!imageFailed ? (
+        <img
+          className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-[1.05]"
+          src={event.imageUrl}
+          alt=""
+          loading={featured ? "eager" : "lazy"}
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span
+          className="absolute -right-7 -bottom-16 font-editorial text-[220px] leading-none text-white/25"
+          aria-hidden="true"
+        >
+          ✳
+        </span>
+      )}
+      <span
+        className="absolute inset-0 bg-gradient-to-t from-[#201115]/85 via-[#201115]/20 to-transparent"
+        aria-hidden="true"
+      />
+      <span className="absolute inset-x-0 bottom-0 p-5 max-[700px]:p-3.5">
+        <span className="mb-2 block text-[10px] font-bold tracking-[1.4px] text-white/85 uppercase">
+          {event.category}
+        </span>
+        <span
+          className={`block font-editorial leading-tight tracking-[-0.5px] ${
+            featured
+              ? "text-[clamp(25px,3vw,36px)]"
+              : "text-[clamp(18px,2vw,24px)]"
+          }`}
+        >
+          {event.name}
+        </span>
+        <span className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-white/90">
+          Explore event <span aria-hidden="true">↗</span>
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 function LandingPage() {
   return (
@@ -56,44 +142,17 @@ function LandingPage() {
             </div>
           </div>
 
-          <div
-            className="relative grid min-h-[490px] place-items-center overflow-hidden bg-[linear-gradient(140deg,#f8e9e5_2%,#f4ded9_54%,#f1d8d1_100%)] max-[1020px]:min-h-[405px] max-[700px]:min-h-[365px]"
-            aria-hidden="true"
-          >
-            <div className="pointer-events-none absolute top-1/2 left-1/2 size-[390px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-crimson/15 max-[700px]:size-[310px]">
-              <div className="absolute inset-7 rounded-full border border-crimson/10" />
-              <div className="absolute inset-[62px] rounded-full border border-crimson/10" />
+          <div className="grid min-h-[490px] grid-cols-[1.08fr_0.92fr] gap-3 max-[1020px]:min-h-[405px] max-[700px]:min-h-[365px] max-[700px]:grid-cols-2 max-[700px]:grid-rows-[1.7fr_1fr]">
+            <LandingEventVisual
+              event={landingEventHighlights[0]}
+              featured
+              className="max-[700px]:col-span-2"
+            />
+            <div className="grid min-h-0 grid-rows-2 gap-3 max-[700px]:contents">
+              {landingEventHighlights.slice(1).map((event) => (
+                <LandingEventVisual event={event} key={event.name} />
+              ))}
             </div>
-            <div className="absolute top-[42px] right-[51px] size-[116px] rounded-full bg-crimson opacity-95 max-[700px]:top-[30px] max-[700px]:right-8 max-[700px]:size-[77px]" />
-            <div className="absolute bottom-[76px] left-[74px] size-5 rounded-full bg-[#d29b79]" />
-            <div className="relative z-10 flex min-h-[282px] w-[min(76%,372px)] -rotate-[5deg] flex-col justify-between bg-[#fffdfa] px-[30px] pt-[27px] pb-[21px] shadow-[0_25px_80px_rgb(87_35_33_/_17%)] max-[1020px]:min-h-[240px] max-[1020px]:px-[23px] max-[1020px]:pt-[22px] max-[1020px]:pb-[18px] max-[700px]:min-h-[225px] max-[700px]:w-[min(76%,330px)] max-[700px]:px-[21px] max-[700px]:pt-5 max-[700px]:pb-4">
-              <span className="absolute top-[69%] left-[-9px] size-[17px] rounded-full bg-[#f3dfda]" />
-              <span className="absolute top-[69%] right-[-9px] size-[17px] rounded-full bg-[#f3dfda]" />
-              <div className="flex items-center justify-between text-[11px] font-bold tracking-[1.4px] text-[#8c817c]">
-                <span>YOUR NEXT PLAN</span>
-                <span className="text-[21px] font-normal text-crimson">
-                  ✳
-                </span>
-              </div>
-              <div className="font-editorial text-[42px] leading-[1.05] tracking-[-1.8px] text-ink max-[1020px]:text-[32px] max-[700px]:text-[34px]">
-                Starts with
-                <br />
-                showing up.
-              </div>
-              <div className="h-px border-t border-dashed border-[#d9c9c2]" />
-              <div className="flex items-center justify-between text-xs font-bold tracking-[1.05px] text-crimson">
-                <span>LIVE · LOCAL · UNFORGETTABLE</span>
-                <span className="text-[19px] font-normal">↗</span>
-              </div>
-            </div>
-            <div className="absolute right-[9%] bottom-[12%] z-20 flex size-[91px] rotate-[9deg] flex-col items-center justify-center rounded-full bg-crimson text-xs font-bold leading-[1.55] tracking-[1.4px] text-white max-[700px]:right-[5%] max-[700px]:bottom-[11%] max-[700px]:size-[76px]">
-              <span>MAKE</span>
-              <span>IT A</span>
-              <span>MOMENT</span>
-            </div>
-            <span className="absolute bottom-[21px] left-[25px] text-xs font-bold tracking-[1.5px] text-[#9c7770]">
-              GOOD THINGS HAPPEN OUT THERE
-            </span>
           </div>
         </section>
 
@@ -186,6 +245,8 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/bookings" element={<BookingsPage />} />
+        <Route path="/admin" element={<AdminDashboardPage />} />
+        <Route path="/admin/events" element={<AdminEventsPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </BrowserRouter>

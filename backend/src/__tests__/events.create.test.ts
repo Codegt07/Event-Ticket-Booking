@@ -20,7 +20,7 @@ const validEvent = {
   eventCode: "EVT-2030-001",
   name: "Future Sounds",
   venue: "Riverside Park",
-  category: "concert",
+  category: "concert" as const,
   startsAt: "2030-07-14T18:00:00.000Z",
   ticketPrice: 75.5,
   availableSeats: 200,
@@ -74,6 +74,33 @@ describe("POST /api/events", () => {
     expect(res.body.message).toBe("Authentication required");
   });
 
+  describe("GET /api/events/mine", () => {
+    it("returns only events owned by the authenticated admin", async () => {
+      await Event.create({ ...validEvent, ownerId: "admin-123" });
+      await Event.create({
+        ...validEvent,
+        eventCode: "EVT-2030-002",
+        ownerId: "another-admin",
+      });
+
+      const res = await request(app)
+        .get(`${EVENTS_URL}/mine`)
+        .set("Authorization", `Bearer ${tokenFor("admin")}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0].eventCode).toBe(validEvent.eventCode);
+    });
+
+    it("rejects a regular user", async () => {
+      const res = await request(app)
+        .get(`${EVENTS_URL}/mine`)
+        .set("Authorization", `Bearer ${tokenFor("user")}`);
+
+      expect(res.status).toBe(403);
+    });
+  });
+
   it("rejects a regular user", async () => {
     const res = await request(app)
       .post(EVENTS_URL)
@@ -101,7 +128,30 @@ describe("POST /api/events", () => {
       availableSeats: validEvent.availableSeats,
     });
     expect(res.body.event.id).toBeDefined();
+    expect((await Event.findById(res.body.event.id))?.ownerId).toBe("admin-123");
     expect(await Event.countDocuments()).toBe(1);
+  });
+
+  it("stores and returns an optional valid image URL", async () => {
+    const imageUrl = "https://cdn.example.test/events/future-sounds.jpg";
+    const res = await request(app)
+      .post(EVENTS_URL)
+      .set("Authorization", `Bearer ${tokenFor("admin")}`)
+      .send({ ...validEvent, imageUrl });
+
+    expect(res.status).toBe(201);
+    expect(res.body.event.imageUrl).toBe(imageUrl);
+    expect((await Event.findById(res.body.event.id))?.imageUrl).toBe(imageUrl);
+  });
+
+  it("rejects image URLs with unsupported protocols", async () => {
+    const res = await request(app)
+      .post(EVENTS_URL)
+      .set("Authorization", `Bearer ${tokenFor("admin")}`)
+      .send({ ...validEvent, imageUrl: "javascript:alert(1)" });
+
+    expect(res.status).toBe(400);
+    expect(await Event.countDocuments()).toBe(0);
   });
 
   it("returns a clear validation error for invalid event details", async () => {

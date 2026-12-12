@@ -1,7 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
+import { getUserRole } from "../lib/auth";
+import { LogoutButton } from "./LogoutButton";
 
 export function SiteHeader() {
-  const isBookingsPage = useLocation().pathname === "/bookings";
+  const { pathname } = useLocation();
+  const isBookingsPage = pathname === "/bookings";
+  const accessToken = window.localStorage.getItem("moment.accessToken");
+  const role = getUserRole(accessToken);
+  const hasAccessToken = accessToken !== null;
+  const isAdmin = role === "admin";
 
   return (
     <header className="flex h-[92px] items-center justify-between border-b border-line max-[700px]:h-[72px]">
@@ -27,10 +34,10 @@ export function SiteHeader() {
       >
         <Link
           className={`text-[15px] font-medium no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft ${
-            isBookingsPage ? "text-muted" : "text-crimson"
+            pathname === "/events" ? "text-crimson" : "text-muted"
           }`}
           to="/events"
-          aria-current={isBookingsPage ? undefined : "page"}
+          aria-current={pathname === "/events" ? "page" : undefined}
         >
           Discover
         </Link>
@@ -43,22 +50,49 @@ export function SiteHeader() {
         >
           My bookings
         </Link>
+        {isAdmin && (
+          <Link
+            className={`text-[15px] font-medium no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft ${
+              pathname.startsWith("/admin") ? "text-crimson" : "text-muted"
+            }`}
+            to="/admin"
+            aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+          >
+            Admin portal
+          </Link>
+        )}
       </nav>
 
       <div className="flex items-center gap-[26px] max-[700px]:gap-[15px]">
-        <Link
-          className="text-[15px] font-medium text-muted no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:text-[13px]"
-          to="/login"
-        >
-          Log in
-        </Link>
-        <Link
-          className="inline-flex min-h-[43px] items-center justify-center gap-[15px] rounded-sm bg-crimson px-[17px] text-sm font-semibold text-white no-underline transition hover:-translate-y-0.5 hover:bg-crimson-dark hover:shadow-[0_10px_24px_rgb(143_22_41_/_15%)] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[38px] max-[700px]:gap-2 max-[700px]:px-[11px] max-[700px]:text-xs"
-          to="/register"
-        >
-          Create account
-          <span aria-hidden="true">↗</span>
-        </Link>
+        {hasAccessToken ? (
+          <>
+            {isAdmin && (
+              <Link
+                className="inline-flex min-h-[43px] items-center justify-center gap-[12px] rounded-sm bg-crimson px-[17px] text-sm font-semibold text-white no-underline transition hover:-translate-y-0.5 hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[38px] max-[700px]:px-[11px] max-[700px]:text-xs"
+                to="/admin/events"
+              >
+                Manage events <span aria-hidden="true">↗</span>
+              </Link>
+            )}
+            <LogoutButton className="max-[700px]:text-[13px]" />
+          </>
+        ) : (
+          <>
+            <Link
+              className="text-[15px] font-medium text-muted no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:text-[13px]"
+              to="/login"
+            >
+              Log in
+            </Link>
+            <Link
+              className="inline-flex min-h-[43px] items-center justify-center gap-[15px] rounded-sm bg-crimson px-[17px] text-sm font-semibold text-white no-underline transition hover:-translate-y-0.5 hover:bg-crimson-dark hover:shadow-[0_10px_24px_rgb(143_22_41_/_15%)] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[38px] max-[700px]:gap-2 max-[700px]:px-[11px] max-[700px]:text-xs"
+              to="/register"
+            >
+              Create account
+              <span aria-hidden="true">↗</span>
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );

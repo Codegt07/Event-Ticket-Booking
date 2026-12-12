@@ -10,9 +10,11 @@ export const EVENT_CATEGORIES = [
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 export interface IEvent {
+  ownerId?: string;
   eventCode: string;
   name: string;
   venue: string;
+  imageUrl?: string;
   category: EventCategory;
   startsAt: Date;
   ticketPrice: number;
@@ -23,6 +25,11 @@ export interface IEventDocument extends IEvent, Document {}
 
 const eventSchema = new Schema<IEventDocument>(
   {
+    ownerId: {
+      type: String,
+      ref: "User",
+      index: true,
+    },
     eventCode: {
       type: String,
       required: true,
@@ -39,6 +46,29 @@ const eventSchema = new Schema<IEventDocument>(
       type: String,
       required: true,
       trim: true,
+    },
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      validate: {
+        validator: (value: string) => {
+          if (!value) {
+            return true;
+          }
+          try {
+            const url = new URL(value);
+            return (
+              (url.protocol === "http:" || url.protocol === "https:") &&
+              !url.username &&
+              !url.password
+            );
+          } catch {
+            return false;
+          }
+        },
+        message: "Image URL must be a valid HTTP or HTTPS URL",
+      },
     },
     category: {
       type: String,

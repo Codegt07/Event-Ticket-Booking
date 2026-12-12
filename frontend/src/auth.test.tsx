@@ -103,6 +103,23 @@ describe("authentication screens", () => {
     expect(window.localStorage.getItem("moment.accessToken")).toBeNull();
   });
 
+  it("logs out and clears the saved access token", async () => {
+    window.history.replaceState({}, "", "/events");
+    storedValues.set(
+      "moment.accessToken",
+      "header.eyJyb2xlIjoidXNlciJ9.signature"
+    );
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/");
+    });
+    expect(window.localStorage.getItem("moment.accessToken")).toBeNull();
+  });
+
   it("registers an account and offers a login confirmation", async () => {
     window.history.replaceState({}, "", "/register");
     mockFetch.mockResolvedValueOnce(
@@ -143,6 +160,7 @@ describe("authentication screens", () => {
             name: "Sam Lee",
             email: "sam@example.com",
             password: "Password123",
+            role: "user",
           }),
         })
       );
@@ -150,6 +168,53 @@ describe("authentication screens", () => {
     expect(
       await screen.findByText(/account created\. log in to continue/i)
     ).toBeInTheDocument();
+  });
+
+  it("submits the selected event organizer role", async () => {
+    window.history.replaceState({}, "", "/register");
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({
+        message: "User registered successfully",
+        user: {
+          id: "organizer-1",
+          name: "Sam Lee",
+          email: "sam@example.com",
+          role: "admin",
+        },
+      }, true, 201)
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/account type/i), {
+      target: { value: "admin" },
+    });
+    expect(
+      screen.getByText(/manage only events they create/i)
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/full name/i), {
+      target: { value: "Sam Lee" },
+    });
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "sam@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/auth\/register$/),
+        expect.objectContaining({
+          body: JSON.stringify({
+            name: "Sam Lee",
+            email: "sam@example.com",
+            password: "Password123",
+            role: "admin",
+          }),
+        })
+      );
+    });
   });
 
   it("shows registration validation errors from the API", async () => {

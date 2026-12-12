@@ -76,6 +76,7 @@ const serializeEvent = (event: IEventDocument) => ({
   eventCode: event.eventCode,
   name: event.name,
   venue: event.venue,
+  ...(event.imageUrl ? { imageUrl: event.imageUrl } : {}),
   category: event.category,
   startsAt: event.startsAt,
   ticketPrice: event.ticketPrice,
@@ -93,10 +94,16 @@ export const createEvent = async (
   }
 
   try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
     const event = new Event({
+      ownerId: req.user.id,
       eventCode: body.eventCode,
       name: body.name,
       venue: body.venue,
+      imageUrl: body.imageUrl,
       category: body.category,
       startsAt: body.startsAt,
       ticketPrice: body.ticketPrice,
@@ -136,7 +143,14 @@ export const updateEvent = async (
   }
 
   try {
-    const event = await Event.findById(req.params.id);
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const event = await Event.findOne({
+      _id: req.params.id,
+      ownerId: req.user.id,
+    });
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
@@ -145,6 +159,7 @@ export const updateEvent = async (
       eventCode: body.eventCode,
       name: body.name,
       venue: body.venue,
+      imageUrl: body.imageUrl,
       category: body.category,
       startsAt: body.startsAt,
       ticketPrice: body.ticketPrice,
@@ -179,7 +194,14 @@ export const deleteEvent = async (
   }
 
   try {
-    const event = await Event.findByIdAndDelete(req.params.id);
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const event = await Event.findOneAndDelete({
+      _id: req.params.id,
+      ownerId: req.user.id,
+    });
     if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
@@ -212,8 +234,12 @@ export const addEventSeats = async (
   }
 
   try {
-    const event = await Event.findByIdAndUpdate(
-      req.params.id,
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const event = await Event.findOneAndUpdate(
+      { _id: req.params.id, ownerId: req.user.id },
       { $inc: { availableSeats: body.seats } },
       { returnDocument: "after", runValidators: true }
     );
@@ -233,6 +259,18 @@ export const addEventSeats = async (
 
 export const listUpcomingEvents = async (_req: Request, res: Response) => {
   const events = await Event.find({ startsAt: { $gt: new Date() } }).sort({
+    startsAt: 1,
+  });
+
+  return res.status(200).json({ events: events.map(serializeEvent) });
+};
+
+export const listOwnedEvents = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const events = await Event.find({ ownerId: req.user.id }).sort({
     startsAt: 1,
   });
 

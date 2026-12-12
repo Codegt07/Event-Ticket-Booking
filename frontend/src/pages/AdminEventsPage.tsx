@@ -1,0 +1,515 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import {
+  AdminPortalDenied,
+  AdminPortalLayout,
+} from "../components/AdminPortalLayout";
+import { FormField } from "../components/FormField";
+import { FormNotice } from "../components/FormNotice";
+import { SubmitButton } from "../components/SubmitButton";
+import { eventCategories, type EventCategory } from "../data/eventCategories";
+import { deleteJson, getJson, postJson, putJson } from "../lib/api";
+import { getUserRole } from "../lib/auth";
+import { formatEventDate, formatTicketPrice } from "../lib/format";
+import type { Event, EventSearchResponse } from "../types/event";
+
+type EventForm = {
+  eventCode: string;
+  name: string;
+  venue: string;
+  imageUrl: string;
+  category: EventCategory;
+  startsAt: string;
+  ticketPrice: string;
+  availableSeats: string;
+};
+
+type EventMutationResponse = {
+  event: Event;
+};
+
+const emptyForm = (): EventForm => ({
+  eventCode: "",
+  name: "",
+  venue: "",
+  imageUrl: "",
+  category: "concert",
+  startsAt: "",
+  ticketPrice: "",
+  availableSeats: "",
+});
+
+function toLocalDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [form, setForm] = useState<EventForm>(emptyForm);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadEvents() {
+      try {
+        const response = await getJson<EventSearchResponse>(
+          "/api/events/mine",
+          { accessToken, signal: controller.signal }
+        );
+        if (!controller.signal.aborted) {
+          setEvents(response.events);
+        }
+      } catch (requestError) {
+        if (!controller.signal.aborted) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load events. Please try again."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadEvents();
+    return () => controller.abort();
+  }, [accessToken]);
+
+  function updateField<Key extends keyof EventForm>(
+    key: Key,
+    value: EventForm[Key]
+  ) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function startEditing(event: Event) {
+    setEditingEventId(event.id);
+    setForm({
+      eventCode: event.eventCode,
+      name: event.name,
+      venue: event.venue,
+      imageUrl: event.imageUrl ?? "",
+      category: event.category,
+      startsAt: toLocalDateTime(event.startsAt),
+      ticketPrice: String(event.ticketPrice),
+      availableSeats: String(event.availableSeats),
+    });
+    setError(null);
+    setNotice(null);
+  }
+
+  function resetForm() {
+    setEditingEventId(null);
+    setForm(emptyForm());
+    setError(null);
+    setNotice(null);
+  }
+
+  async function handleSubmit(submitEvent: FormEvent<HTMLFormElement>) {
+    submitEvent.preventDefault();
+    setError(null);
+    setNotice(null);
+
+    const startsAt = new Date(form.startsAt);
+    const ticketPrice = Number(form.ticketPrice);
+    const availableSeats = Number(form.availableSeats);
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      !Number.isFinite(ticketPrice) ||
+      ticketPrice < 0 ||
+      !Number.isInteger(availableSeats) ||
+      availableSeats < 0
+    ) {
+      setError("Enter a valid date, price, and whole number of seats.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        eventCode: form.eventCode,
+        name: form.name,
+        venue: form.venue,
+        imageUrl: form.imageUrl.trim() || undefined,
+        category: form.category,
+        startsAt: startsAt.toISOString(),
+        ticketPrice,
+        availableSeats,
+      };
+      const response = editingEventId
+        ? await putJson<EventMutationResponse>(
+            `/api/events/${editingEventId}`,
+            payload,
+            { accessToken }
+          )
+        : await postJson<EventMutationResponse>("/api/events", payload, {
+            accessToken,
+          });
+
+      setEvents((current) =>
+        editingEventId
+          ? current.map((event) =>
+              event.id === editingEventId ? response.event : event
+            )
+          : [response.event, ...current]
+      );
+      setNotice(
+        editingEventId
+          ? "Event updated successfully."
+          : "Event created successfully."
+      );
+      setEditingEventId(null);
+      setForm(emptyForm());
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to save the event. Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!eventToDelete) {
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setDeleting(true);
+    try {
+      await deleteJson<{ message: string }>(
+        `/api/events/${eventToDelete.id}`,
+        { accessToken }
+      );
+      setEvents((current) =>
+        current.filter((event) => event.id !== eventToDelete.id)
+      );
+      setNotice("Event deleted successfully.");
+      if (editingEventId === eventToDelete.id) {
+        resetForm();
+      }
+      setEventToDelete(null);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to delete the event. Please try again."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const isEditing = editingEventId !== null;
+
+  return (
+    <AdminPortalLayout>
+      <main className="px-[5.3%] pt-[77px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-12 max-[700px]:pb-[62px]">
+        <section className="mb-[38px] max-w-[760px]">
+          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+            Event administration
+          </p>
+          <h1 className="mt-[14px] mb-4 font-editorial text-[clamp(44px,5.5vw,72px)] leading-[1.06] tracking-[-2.6px] text-ink max-[700px]:text-[clamp(42px,11vw,58px)] max-[700px]:tracking-[-1.8px]">
+            Manage events.
+          </h1>
+          <p className="m-0 text-[17px] leading-[1.8] text-muted">
+            Create new listings and keep event details up to date.
+          </p>
+        </section>
+
+        {error && <FormNotice message={error} variant="error" />}
+        {notice && <FormNotice message={notice} variant="success" />}
+
+        <section className="border border-line bg-white p-7 max-[700px]:p-5">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
+                {isEditing ? "Update listing" : "New listing"}
+              </p>
+              <h2 className="mt-2 mb-0 font-editorial text-[30px] leading-tight text-ink">
+                {isEditing ? "Edit event details" : "Add an event"}
+              </h2>
+            </div>
+            {isEditing && (
+              <button
+                className="min-h-10 rounded-sm border border-line bg-white px-3 text-sm font-semibold text-muted hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                type="button"
+                onClick={resetForm}
+              >
+                Cancel edit
+              </button>
+            )}
+          </div>
+
+          <form className="grid gap-5" onSubmit={handleSubmit}>
+            <div className="grid grid-cols-2 gap-5 max-[700px]:grid-cols-1">
+              <FormField
+                id="event-code"
+                label="Event code"
+                required
+                value={form.eventCode}
+                onChange={(event) => updateField("eventCode", event.target.value)}
+              />
+              <FormField
+                id="event-name"
+                label="Event name"
+                required
+                value={form.name}
+                onChange={(event) => updateField("name", event.target.value)}
+              />
+              <FormField
+                id="event-venue"
+                label="Venue"
+                required
+                value={form.venue}
+                onChange={(event) => updateField("venue", event.target.value)}
+              />
+              <FormField
+                id="event-image-url"
+                label="Image URL (optional)"
+                type="url"
+                maxLength={2048}
+                placeholder="https://example.com/event-photo.jpg"
+                value={form.imageUrl}
+                onChange={(event) =>
+                  updateField("imageUrl", event.target.value)
+                }
+              />
+              <div className="grid gap-2">
+                <label
+                  className="text-sm font-semibold text-ink"
+                  htmlFor="event-category"
+                >
+                  Category
+                </label>
+                <select
+                  className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
+                  id="event-category"
+                  value={form.category}
+                  onChange={(event) => {
+                    const category = eventCategories.find(
+                      (option) => option.value === event.target.value
+                    );
+                    if (category) {
+                      updateField("category", category.value);
+                    }
+                  }}
+                >
+                  {eventCategories.map((category) => (
+                    <option key={category.value} value={category.value}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FormField
+                id="event-starts-at"
+                label="Start date and time"
+                type="datetime-local"
+                required
+                value={form.startsAt}
+                onChange={(event) => updateField("startsAt", event.target.value)}
+              />
+              <FormField
+                id="event-ticket-price"
+                label="Ticket price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={form.ticketPrice}
+                onChange={(event) =>
+                  updateField("ticketPrice", event.target.value)
+                }
+              />
+              <FormField
+                id="event-available-seats"
+                label="Available seats"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={form.availableSeats}
+                onChange={(event) =>
+                  updateField("availableSeats", event.target.value)
+                }
+              />
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <SubmitButton
+                loading={saving}
+                loadingLabel="Saving event..."
+              >
+                {isEditing ? "Save changes" : "Create event"}
+              </SubmitButton>
+              {!isEditing && (
+                <button
+                  className="min-h-[48px] rounded-sm border border-line bg-white px-5 text-sm font-semibold text-muted hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                  type="button"
+                  onClick={resetForm}
+                >
+                  Clear form
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+
+        <section className="mt-12" aria-labelledby="managed-events-title">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
+                Your listings
+              </p>
+              <h2
+                className="mt-2 mb-0 font-editorial text-[32px] leading-tight text-ink"
+                id="managed-events-title"
+              >
+                {loading
+                  ? "Loading events"
+                  : `${events.length} ${events.length === 1 ? "event" : "events"}`}
+              </h2>
+            </div>
+            <Link
+              className="text-sm font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+              to="/events"
+            >
+              View discovery page
+            </Link>
+          </div>
+
+          {loading && (
+            <p className="m-0 border border-line p-6 text-base text-muted" role="status">
+              Loading events...
+            </p>
+          )}
+          {!loading && events.length === 0 && (
+            <div className="border border-line bg-[#fffdfa] px-6 py-9 text-center">
+              <h3 className="mt-0 mb-2 font-editorial text-[25px] text-ink">
+                No upcoming events yet.
+              </h3>
+              <p className="m-0 text-[15px] text-muted">
+                Use the form above to publish the first event.
+              </p>
+            </div>
+          )}
+          {!loading && events.length > 0 && (
+            <div className="grid gap-4">
+              {events.map((event) => (
+                <article
+                  className="border border-line bg-white p-6 max-[700px]:p-5"
+                  key={event.id}
+                >
+                  <div className="flex items-start justify-between gap-5 max-[700px]:flex-col">
+                    <div>
+                      <p className="m-0 text-xs font-bold tracking-[1.4px] text-crimson uppercase">
+                        {event.eventCode} ·{" "}
+                        {eventCategories.find(
+                          (category) => category.value === event.category
+                        )?.label ?? event.category}
+                      </p>
+                      <h3 className="mt-2 mb-1 font-editorial text-[27px] leading-tight text-ink">
+                        {event.name}
+                      </h3>
+                      <p className="m-0 text-[15px] text-muted">
+                        {event.venue} · {formatEventDate(event.startsAt)}
+                      </p>
+                    </div>
+                    <div className="text-left min-[701px]:text-right">
+                      <p className="m-0 text-[21px] font-bold text-ink">
+                        {formatTicketPrice(event.ticketPrice)}
+                      </p>
+                      <p className="m-0 text-sm text-muted">
+                        {event.availableSeats} seats available
+                      </p>
+                    </div>
+                  </div>
+                  {event.imageUrl && (
+                    <img
+                      className="mt-4 h-32 w-full rounded-sm object-cover"
+                      src={event.imageUrl}
+                      alt=""
+                      loading="lazy"
+                    />
+                  )}
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+                    <button
+                      className="min-h-10 rounded-sm border border-line bg-white px-4 text-sm font-bold text-ink hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                      type="button"
+                      onClick={() => startEditing(event)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="min-h-10 rounded-sm border border-[#e7c7cb] bg-white px-4 text-sm font-bold text-crimson hover:bg-[#fff5f6] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                      type="button"
+                      onClick={() => setEventToDelete(event)}
+                    >
+                      Delete
+                    </button>
+                    {eventToDelete?.id === event.id && (
+                      <div
+                        className="flex flex-wrap items-center gap-3"
+                        role="group"
+                        aria-label={`Confirm deleting ${event.name}`}
+                      >
+                        <span className="text-sm text-muted">
+                          Delete this event? This cannot be undone.
+                        </span>
+                        <button
+                          className="min-h-10 rounded-sm bg-crimson px-4 text-sm font-bold text-white hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:opacity-70"
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => void handleDelete()}
+                        >
+                          {deleting ? "Deleting..." : "Confirm delete"}
+                        </button>
+                        <button
+                          className="min-h-10 rounded-sm border border-line bg-white px-4 text-sm font-bold text-muted hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                          type="button"
+                          disabled={deleting}
+                          onClick={() => setEventToDelete(null)}
+                        >
+                          Keep event
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </AdminPortalLayout>
+  );
+}
+
+export default function AdminEventsPage() {
+  const accessToken = window.localStorage.getItem("moment.accessToken");
+  if (!accessToken || getUserRole(accessToken) !== "admin") {
+    return <AdminPortalDenied />;
+  }
+
+  return <AdminEventsDashboard accessToken={accessToken} />;
+}
