@@ -9,6 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 
 const mockFetch = vi.fn();
+const storedValues = new Map<string, string>();
+const localStorageMock = {
+  clear: () => storedValues.clear(),
+  getItem: (key: string) => storedValues.get(key) ?? null,
+  removeItem: (key: string) => storedValues.delete(key),
+  setItem: (key: string, value: string) => storedValues.set(key, value),
+};
 
 const jsonResponse = (body: unknown, ok = true, status = 200) => ({
   ok,
@@ -29,6 +36,11 @@ const event = {
 
 beforeEach(() => {
   window.history.replaceState({}, "", "/events");
+  storedValues.clear();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: localStorageMock,
+  });
   vi.stubGlobal("fetch", mockFetch);
   mockFetch.mockReset();
 });
@@ -36,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  storedValues.clear();
   window.history.replaceState({}, "", "/");
 });
 
@@ -101,6 +114,59 @@ describe("event discovery", () => {
     expect(
       await screen.findByRole("heading", { name: "Live in the Garden" })
     ).toBeInTheDocument();
+  });
+
+  it("books the selected ticket quantity with the saved access token", async () => {
+    storedValues.set("moment.accessToken", "test-access-token");
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse({ events: [event] }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            message: "Booking confirmed",
+            booking: {
+              id: "booking-1",
+              eventId: event.id,
+              tickets: 2,
+              totalPrice: 151,
+              status: "confirmed",
+            },
+          },
+          true,
+          201
+        )
+      );
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Live in the Garden" });
+    fireEvent.change(screen.getByLabelText("Tickets"), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /book tickets/i }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "2 tickets booked successfully"
+    );
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      "http://localhost:5000/api/events/event-1/book",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer test-access-token",
+        }),
+        body: JSON.stringify({ tickets: 2 }),
+      })
+    );
+  });
+
+  it("directs signed-out visitors to log in before booking", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
+    render(<App />);
+
+    expect(
+      await screen.findByRole("link", { name: /log in to book/i })
+    ).toHaveAttribute("href", "/login");
   });
 
   it("submits all event filters as search query parameters", async () => {
