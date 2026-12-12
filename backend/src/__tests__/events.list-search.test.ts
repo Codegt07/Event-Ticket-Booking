@@ -151,6 +151,23 @@ describe("GET /api/events/search", () => {
       .toEqual(["EVT-JAZZ-RED"]);
   });
 
+  it("includes the full end date when filtering by date-only values", async () => {
+    const conference = await Event.findOne({ eventCode: "EVT-JAZZ-RED" });
+    expect(conference).not.toBeNull();
+    if (!conference) {
+      throw new Error("Expected seeded conference event");
+    }
+
+    const dateOnly = conference.startsAt.toISOString().slice(0, 10);
+    const res = await request(app).get(
+      `${EVENTS_URL}/search?startDate=${dateOnly}&endDate=${dateOnly}`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.events.map((event: { eventCode: string }) => event.eventCode))
+      .toEqual(["EVT-JAZZ-RED"]);
+  });
+
   it("filters by inclusive ticket-price range", async () => {
     const res = await request(app).get(
       `${EVENTS_URL}/search?minPrice=70&maxPrice=80`
