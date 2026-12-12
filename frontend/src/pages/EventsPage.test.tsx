@@ -48,9 +48,11 @@ describe("event discovery", () => {
       await screen.findByRole("heading", { name: "Live in the Garden" })
     ).toBeInTheDocument();
     expect(screen.getByText("Riverside Hall")).toBeInTheDocument();
-    expect(screen.getByText(/75\.50.*ticket/i)).toBeInTheDocument();
+    expect(screen.getByText("75.50")).toBeInTheDocument();
+    expect(screen.getByText("per ticket")).toBeInTheDocument();
     expect(mockFetch).toHaveBeenCalledWith(
-      "http://localhost:5000/api/events/search"
+      "http://localhost:5000/api/events/search",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 
@@ -61,8 +63,44 @@ describe("event discovery", () => {
 
     expect(await screen.findByLabelText("Category")).toHaveValue("concert");
     expect(mockFetch).toHaveBeenCalledWith(
-      "http://localhost:5000/api/events/search?category=concert"
+      "http://localhost:5000/api/events/search?category=concert",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  it("opens the selected category from a landing-page shortcut", async () => {
+    window.history.replaceState({}, "", "/");
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: /live music/i }));
+
+    expect(await screen.findByLabelText("Category")).toHaveValue("concert");
+    expect(mockFetch).toHaveBeenCalledWith(
+      "http://localhost:5000/api/events/search?category=concert",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("announces loading while the event search is pending", async () => {
+    let resolveRequest:
+      | ((response: ReturnType<typeof jsonResponse>) => void)
+      | undefined;
+    mockFetch.mockImplementationOnce(
+      () =>
+        new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+    render(<App />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Finding events for you..."
+    );
+    resolveRequest?.(jsonResponse({ events: [event] }));
+    expect(
+      await screen.findByRole("heading", { name: "Live in the Garden" })
+    ).toBeInTheDocument();
   });
 
   it("submits all event filters as search query parameters", async () => {

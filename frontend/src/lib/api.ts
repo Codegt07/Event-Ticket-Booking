@@ -2,14 +2,7 @@ const apiBaseUrl = (
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-export async function postJson<T>(path: string, payload: unknown): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+async function readJson<T>(response: Response): Promise<T> {
   const body: unknown = await response.json();
 
   if (!response.ok) {
@@ -27,4 +20,23 @@ export async function postJson<T>(path: string, payload: unknown): Promise<T> {
   }
 
   return body as T;
+}
+
+export async function getJson<T>(
+  path: string,
+  signal?: AbortSignal
+): Promise<T> {
+  const response = await fetch(`${apiBaseUrl}${path}`, { signal });
+  return readJson<T>(response);
+}
+
+export async function postJson<T>(path: string, payload: unknown): Promise<T> {
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  return readJson<T>(response);
 }

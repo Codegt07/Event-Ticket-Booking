@@ -1,46 +1,17 @@
 import "./App.css";
 import "./AuthPages.css";
+import "./EventsPage.css";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { SiteHeader } from "./components/SiteHeader";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-
-const categories = [
-  { label: "Live music", value: "concert" },
-  { label: "Theatre", value: "theatre" },
-  { label: "Sport", value: "sports" },
-  { label: "Ideas & culture", value: "conference" },
-];
+import EventsPage from "./pages/EventsPage";
+import { eventCategories } from "./data/eventCategories";
 
 function LandingPage() {
   return (
     <div className="site-shell">
-      <header className="site-header">
-        <Link className="brand" to="/" aria-label="Moment home">
-          <span className="brand__mark" aria-hidden="true">
-            m.
-          </span>
-          <span className="brand__name">moment</span>
-        </Link>
-
-        <nav className="main-nav" aria-label="Main navigation">
-          <a className="main-nav__link main-nav__link--active" href="#events">
-            Discover
-          </a>
-          <a className="main-nav__link" href="/bookings">
-            My bookings
-          </a>
-        </nav>
-
-        <div className="header-actions">
-          <Link className="login-link" to="/login">
-            Log in
-          </Link>
-          <Link className="button button--small button--red" to="/register">
-            Create account
-            <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         <section className="hero-section">
@@ -113,10 +84,10 @@ function LandingPage() {
             <h2 id="discovery-title">What are you in the mood for?</h2>
           </div>
           <div className="category-list" aria-label="Event categories">
-            {categories.map((category, index) => (
-              <a
+            {eventCategories.map((category, index) => (
+              <Link
                 className="category-pill"
-                href={`/events?category=${category.value}`}
+                to={`/events?category=${category.value}`}
                 key={category.value}
               >
                 <span className="category-pill__number">
@@ -126,7 +97,7 @@ function LandingPage() {
                 <span className="category-pill__arrow" aria-hidden="true">
                   ↗
                 </span>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
@@ -167,6 +138,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/events" element={<EventsPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </BrowserRouter>
