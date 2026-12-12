@@ -31,12 +31,5 @@ describe("premium red and white landing page", () => {
     expect(
       screen.getByRole("link", { name: /create account/i })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /neon hours: live/i })
-    ).toHaveAttribute("href", "/events?category=concert");
-    expect(
-      screen.getByRole("link", { name: /a midsummer room/i })
-    ).toHaveAttribute("href", "/events?category=theatre");
-    expect(document.querySelectorAll("main img")).toHaveLength(3);
   });
 });

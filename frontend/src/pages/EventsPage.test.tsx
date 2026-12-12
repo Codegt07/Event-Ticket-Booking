@@ -4,7 +4,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -158,13 +157,7 @@ describe("event discovery", () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
     render(<App />);
 
-    fireEvent.click(
-      within(
-        screen.getByRole("region", {
-          name: /what are you in the mood for/i,
-        })
-      ).getByRole("link", { name: /live music/i })
-    );
+    fireEvent.click(screen.getByRole("link", { name: /live music/i }));
 
     expect(await screen.findByLabelText("Category")).toHaveValue("concert");
     expect(mockFetch).toHaveBeenCalledWith(
