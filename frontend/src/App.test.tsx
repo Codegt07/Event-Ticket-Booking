@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 
@@ -7,7 +7,9 @@ describe("premium red and white landing page", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("link", { name: /moment home/i })
+      within(screen.getByRole("banner")).getByRole("link", {
+        name: /moment home/i,
+      })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", {
