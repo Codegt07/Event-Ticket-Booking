@@ -5,7 +5,7 @@ import { Event } from "../models/event.model";
 
 class BookingRequestError extends Error {
   constructor(
-    public readonly status: 400 | 404,
+    public readonly status: 400 | 403 | 404,
     message: string
   ) {
     super(message);
@@ -163,4 +163,110 @@ export const getMyBookings = async (req: Request, res: Response) => {
       };
     }),
   });
+};
+
+export const cancelBooking = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  const userId = req.user.id;
+
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid booking ID" });
+  }
+
+  const session = await mongoose.startSession();
+  let cancelledBooking: IBookingDocument | undefined;
+
+  try {
+    await session.withTransaction(async () => {
+      const booking = await Booking.findById(req.params.id).session(session);
+      if (!booking) {
+        throw new BookingRequestError(404, "Booking not found");
+      }
+
+      if (booking.user.toString() !== userId) {
+        throw new BookingRequestError(
+          403,
+          "You can only cancel your own bookings"
+        );
+      }
+
+      if (booking.status === "cancelled") {
+        throw new BookingRequestError(400, "Booking is already cancelled");
+      }
+
+      const event = await Event.findById(booking.event).session(session);
+      if (!event) {
+        throw new BookingRequestError(404, "Event not found");
+      }
+
+      if (event.startsAt <= new Date()) {
+        throw new BookingRequestError(400, "Event has already started");
+      }
+
+      const updatedBooking = await Booking.findOneAndUpdate(
+        {
+          _id: booking._id,
+          user: userId,
+          status: "confirmed",
+        },
+        { $set: { status: "cancelled" } },
+        { returnDocument: "after", session }
+      );
+
+      if (!updatedBooking) {
+        const currentBooking = await Booking.findById(req.params.id).session(
+          session
+        );
+        if (!currentBooking) {
+          throw new BookingRequestError(404, "Booking not found");
+        }
+        if (currentBooking.user.toString() !== userId) {
+          throw new BookingRequestError(
+            403,
+            "You can only cancel your own bookings"
+          );
+        }
+        if (currentBooking.status === "cancelled") {
+          throw new BookingRequestError(400, "Booking is already cancelled");
+        }
+        throw new Error("Booking could not be cancelled");
+      }
+
+      const seatUpdate = await Event.updateOne(
+        { _id: event._id },
+        { $inc: { availableSeats: booking.tickets } },
+        { session }
+      );
+      if (seatUpdate.matchedCount !== 1) {
+        throw new BookingRequestError(404, "Event not found");
+      }
+
+      cancelledBooking = updatedBooking;
+    });
+
+    if (!cancelledBooking) {
+      return next(
+        new Error("Cancellation transaction completed without a booking")
+      );
+    }
+
+    return res.status(200).json({
+      message: "Booking cancelled",
+      booking: serializeBooking(cancelledBooking),
+    });
+  } catch (error) {
+    if (error instanceof BookingRequestError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
+    return next(error);
+  } finally {
+    await session.endSession();
+  }
 };
