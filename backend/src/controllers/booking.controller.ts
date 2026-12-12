@@ -128,3 +128,39 @@ export const bookEvent = async (
     await session.endSession();
   }
 };
+
+export const getMyBookings = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const bookings = await Booking.find({ user: req.user.id }).sort({
+    bookedAt: -1,
+  });
+  const events = await Event.find({
+    _id: { $in: bookings.map((booking) => booking.event) },
+  }).select("eventCode name venue category startsAt");
+  const eventsById = new Map(
+    events.map((event) => [event._id.toString(), event])
+  );
+
+  return res.status(200).json({
+    bookings: bookings.map((booking) => {
+      const event = eventsById.get(booking.event.toString());
+
+      return {
+        ...serializeBooking(booking),
+        event: event
+          ? {
+              id: event._id.toString(),
+              eventCode: event.eventCode,
+              name: event.name,
+              venue: event.venue,
+              category: event.category,
+              startsAt: event.startsAt,
+            }
+          : null,
+      };
+    }),
+  });
+};
