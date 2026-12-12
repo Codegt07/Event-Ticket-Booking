@@ -4,6 +4,7 @@ import { EventCard } from "../components/EventCard";
 import { FormField } from "../components/FormField";
 import { FormNotice } from "../components/FormNotice";
 import { SiteHeader } from "../components/SiteHeader";
+import { SiteShell } from "../components/SiteShell";
 import { eventCategories } from "../data/eventCategories";
 import { getJson } from "../lib/api";
 import type { EventSearchResponse } from "../types/event";
@@ -75,14 +76,21 @@ function EventFiltersForm({
   }
 
   return (
-    <form className="event-filters" onSubmit={handleSubmit}>
-      <div className="event-filters__heading">
+    <form
+      className="rounded border border-line bg-[#fffdfa] p-[31px] max-[700px]:px-[18px] max-[700px]:py-[23px]"
+      onSubmit={handleSubmit}
+    >
+      <div className="mb-[25px] flex items-center justify-between gap-5 max-[700px]:items-start">
         <div>
-          <p className="eyebrow">Find the right event</p>
-          <h2>What sounds good?</h2>
+          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+            Find the right event
+          </p>
+          <h2 className="mt-1.5 mb-0 font-editorial text-[28px] leading-[1.2] text-ink max-[700px]:text-[25px]">
+            What sounds good?
+          </h2>
         </div>
         <button
-          className="event-filters__clear"
+          className="cursor-pointer border-0 bg-transparent py-2 text-sm font-semibold text-crimson underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
           type="button"
           onClick={handleClear}
         >
@@ -90,7 +98,7 @@ function EventFiltersForm({
         </button>
       </div>
 
-      <div className="event-filters__grid">
+      <div className="grid grid-cols-4 gap-x-4 gap-y-5 max-[1020px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-4">
         <FormField
           id="event-name"
           label="Event name"
@@ -105,12 +113,15 @@ function EventFiltersForm({
           value={filters.venue}
           onChange={(event) => updateFilter("venue", event.target.value)}
         />
-        <div className="form-field">
-          <label className="form-field__label" htmlFor="event-category">
+        <div className="grid gap-2">
+          <label
+            className="text-sm font-semibold text-ink"
+            htmlFor="event-category"
+          >
             Category
           </label>
           <select
-            className="form-field__input"
+            className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
             id="event-category"
             value={filters.category}
             onChange={(event) => updateFilter("category", event.target.value)}
@@ -158,10 +169,15 @@ function EventFiltersForm({
           onChange={(event) => updateFilter("maxPrice", event.target.value)}
         />
       </div>
-      <div className="event-filters__actions">
-        <p>Leave a field blank to keep that filter open.</p>
-        <button className="event-search-button" type="submit">
-          Search events <span aria-hidden="true">↗</span>
+      <div className="mt-6 flex items-center justify-between gap-5 border-t border-line pt-5 max-[700px]:items-stretch max-[700px]:flex-col">
+        <p className="m-0 text-[13px] leading-[1.5] text-muted">
+          Leave a field blank to keep that filter open.
+        </p>
+        <button
+          className="inline-flex min-h-[49px] items-center justify-center gap-5 rounded-sm border-0 bg-crimson px-[18px] text-[15px] font-bold text-white transition hover:-translate-y-px hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:w-full"
+          type="submit"
+        >
+          Search events <span className="text-lg font-normal" aria-hidden="true">↗</span>
         </button>
       </div>
     </form>
@@ -236,13 +252,17 @@ export default function EventsPage() {
   }
 
   return (
-    <div className="site-shell">
+    <SiteShell>
       <SiteHeader />
-      <main className="events-main">
-        <section className="events-intro">
-          <p className="eyebrow">Make a plan worth leaving home for</p>
-          <h1>Find your next moment.</h1>
-          <p>
+      <main className="px-[5.3%] pt-[77px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-12 max-[700px]:pb-[62px]">
+        <section className="mb-[42px] max-w-[760px] max-[700px]:mb-7">
+          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+            Make a plan worth leaving home for
+          </p>
+          <h1 className="mt-[14px] mb-4 font-editorial text-[clamp(44px,5.5vw,72px)] leading-[1.06] tracking-[-2.6px] text-ink max-[700px]:text-[clamp(42px,11vw,58px)] max-[700px]:tracking-[-1.8px]">
+            Find your next moment.
+          </h1>
+          <p className="m-0 max-w-[610px] text-[17px] leading-[1.8] text-muted max-[700px]:text-base">
             From live music to new ideas, explore what’s happening and make
             room for a great night out.
           </p>
@@ -256,13 +276,18 @@ export default function EventsPage() {
         />
 
         <section
-          className="event-results"
+          className="mt-[62px] max-[700px]:mt-[45px]"
           aria-labelledby="event-results-title"
           aria-live="polite"
         >
-          <div className="event-results__heading">
-            <p className="eyebrow">Coming up</p>
-            <h2 id="event-results-title">
+          <div className="mb-6">
+            <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+              Coming up
+            </p>
+            <h2
+              className="mt-[7px] mb-0 font-editorial text-[32px] leading-[1.2] tracking-[-0.8px] text-ink max-[700px]:text-[29px]"
+              id="event-results-title"
+            >
               {loading
                 ? "Looking for events"
                 : `${events.length} ${events.length === 1 ? "event" : "events"} to explore`}
@@ -270,20 +295,27 @@ export default function EventsPage() {
           </div>
 
           {loading && (
-            <p className="event-results__state" role="status">
+            <p
+              className="m-0 border border-line p-8 text-base text-muted"
+              role="status"
+            >
               Finding events for you...
             </p>
           )}
           {error && <FormNotice message={error} variant="error" />}
           {!loading && !error && events.length === 0 && (
-            <div className="event-results__empty">
-              <span aria-hidden="true">✳</span>
-              <h3>No events match those filters.</h3>
-              <p>Try a different search or clear a filter to see more.</p>
+            <div className="border border-line bg-[#fffdfa] px-6 py-[42px] text-center">
+              <span className="text-[28px] text-crimson" aria-hidden="true">✳</span>
+              <h3 className="mt-[11px] mb-[7px] font-editorial text-[25px] leading-[1.25] text-ink">
+                No events match those filters.
+              </h3>
+              <p className="m-0 text-[15px] text-muted">
+                Try a different search or clear a filter to see more.
+              </p>
             </div>
           )}
           {!loading && !error && events.length > 0 && (
-            <div className="event-grid">
+            <div className="grid grid-cols-3 gap-[18px] max-[1020px]:grid-cols-2 max-[700px]:grid-cols-1 max-[700px]:gap-[13px]">
               {events.map((event) => (
                 <EventCard
                   event={event}
@@ -295,6 +327,6 @@ export default function EventsPage() {
           )}
         </section>
       </main>
-    </div>
+    </SiteShell>
   );
 }

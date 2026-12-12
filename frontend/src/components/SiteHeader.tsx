@@ -4,24 +4,40 @@ export function SiteHeader() {
   const isBookingsPage = useLocation().pathname === "/bookings";
 
   return (
-    <header className="site-header">
-      <Link className="brand" to="/" aria-label="Moment home">
-        <span className="brand__mark" aria-hidden="true">
+    <header className="flex h-[92px] items-center justify-between border-b border-line max-[700px]:h-[72px]">
+      <Link
+        className="inline-flex items-center gap-2.5 text-ink no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+        to="/"
+        aria-label="Moment home"
+      >
+        <span
+          className="grid size-[35px] place-items-center rounded-full bg-crimson pb-[3px] pr-[2px] font-editorial text-xl font-bold tracking-[-2px] text-white max-[700px]:size-[31px] max-[700px]:text-lg"
+          aria-hidden="true"
+        >
           m.
         </span>
-        <span className="brand__name">moment</span>
+        <span className="text-[21px] font-bold tracking-[-1px] max-[700px]:text-[17px]">
+          moment
+        </span>
       </Link>
 
-      <nav className="main-nav" aria-label="Main navigation">
+      <nav
+        className="ml-[75px] flex items-center gap-[38px] max-[700px]:hidden"
+        aria-label="Main navigation"
+      >
         <Link
-          className={`main-nav__link${isBookingsPage ? "" : " main-nav__link--active"}`}
+          className={`text-[15px] font-medium no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft ${
+            isBookingsPage ? "text-muted" : "text-crimson"
+          }`}
           to="/events"
           aria-current={isBookingsPage ? undefined : "page"}
         >
           Discover
         </Link>
         <Link
-          className={`main-nav__link${isBookingsPage ? " main-nav__link--active" : ""}`}
+          className={`text-[15px] font-medium no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft ${
+            isBookingsPage ? "text-crimson" : "text-muted"
+          }`}
           to="/bookings"
           aria-current={isBookingsPage ? "page" : undefined}
         >
@@ -29,11 +45,17 @@ export function SiteHeader() {
         </Link>
       </nav>
 
-      <div className="header-actions">
-        <Link className="login-link" to="/login">
+      <div className="flex items-center gap-[26px] max-[700px]:gap-[15px]">
+        <Link
+          className="text-[15px] font-medium text-muted no-underline transition-colors hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:text-[13px]"
+          to="/login"
+        >
           Log in
         </Link>
-        <Link className="button button--small button--red" to="/register">
+        <Link
+          className="inline-flex min-h-[43px] items-center justify-center gap-[15px] rounded-sm bg-crimson px-[17px] text-sm font-semibold text-white no-underline transition hover:-translate-y-0.5 hover:bg-crimson-dark hover:shadow-[0_10px_24px_rgb(143_22_41_/_15%)] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[38px] max-[700px]:gap-2 max-[700px]:px-[11px] max-[700px]:text-xs"
+          to="/register"
+        >
           Create account
           <span aria-hidden="true">↗</span>
         </Link>

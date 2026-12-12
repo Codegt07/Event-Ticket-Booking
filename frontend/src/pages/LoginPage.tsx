@@ -64,13 +64,19 @@ export default function LoginPage() {
       description="Sign in to pick up where your next great night out begins."
       footer={
         <>
-          New to Moment? <Link to="/register">Create an account</Link>
+          New to Moment?{" "}
+          <Link
+            className="font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+            to="/register"
+          >
+            Create an account
+          </Link>
         </>
       }
     >
       {success && <FormNotice message={success} variant="success" />}
       {error && <FormNotice message={error} variant="error" />}
-      <form className="auth-form" onSubmit={handleSubmit}>
+      <form className="mt-[30px] grid gap-[18px]" onSubmit={handleSubmit}>
         <FormField
           id="email"
           label="Email address"

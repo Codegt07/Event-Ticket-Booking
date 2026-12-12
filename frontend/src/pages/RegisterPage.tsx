@@ -42,12 +42,18 @@ export default function RegisterPage() {
       description="A few details now, and you’ll be closer to your next unforgettable moment."
       footer={
         <>
-          Already have an account? <Link to="/login">Log in</Link>
+          Already have an account?{" "}
+          <Link
+            className="font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+            to="/login"
+          >
+            Log in
+          </Link>
         </>
       }
     >
       {error && <FormNotice message={error} variant="error" />}
-      <form className="auth-form" onSubmit={handleSubmit}>
+      <form className="mt-[30px] grid gap-[18px]" onSubmit={handleSubmit}>
         <FormField
           id="name"
           label="Full name"
@@ -76,7 +82,9 @@ export default function RegisterPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <p className="auth-form__hint">Use at least 6 characters.</p>
+        <p className="-mt-[11px] m-0 text-[13px] text-muted">
+          Use at least 6 characters.
+        </p>
         <SubmitButton loading={loading} loadingLabel="Creating account...">
           Create account
         </SubmitButton>

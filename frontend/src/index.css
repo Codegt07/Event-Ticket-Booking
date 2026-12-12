@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
+@theme {
+  --color-crimson: #bd2438;
+  --color-crimson-dark: #9f1d30;
+  --color-crimson-soft: #e88b98;
+  --color-crimson-wash: #f7e8e9;
+  --color-ink: #24201f;
+  --color-muted: #716a66;
+  --color-line: #eae5e2;
+  --font-sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-editorial: "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+}
+
 :root {
-  font-family:
-    "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 17px;
-  color: #24201f;
-  background: #fff;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  --red: #bd2438;
-  --red-dark: #9f1d30;
-  --red-soft: #e88b98;
-  --red-wash: #f7e8e9;
-  --ink: #24201f;
-  --muted: #716a66;
-  --line: #eae5e2;
-  --serif: "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
-
   font-optical-sizing: auto;
   font-weight: 400;
 }
@@ -37,9 +38,9 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  background-color: #fff;
 }
 
-body,
 button,
 input,
 select,

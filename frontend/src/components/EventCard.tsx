@@ -70,29 +70,50 @@ export function EventCard({ event, accessToken }: EventCardProps) {
   }
 
   return (
-    <article className="event-card">
-      <div className="event-card__topline">
-        <span className="event-card__category">{categoryLabel}</span>
-        <span className="event-card__seats">
-          {event.availableSeats > 0
-            ? `${event.availableSeats} seats left`
+    <article className="flex min-h-[258px] flex-col border border-line bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#e4c3c4] hover:shadow-[0_16px_38px_rgb(73_41_35_/_8%)]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-bold tracking-[0.9px] text-crimson uppercase">
+          {categoryLabel}
+        </span>
+        <span className="text-[13px] text-muted">
+          {availableSeats > 0
+            ? `${availableSeats} seats left`
             : "Sold out"}
         </span>
       </div>
-      <h3 className="event-card__title">{event.name}</h3>
-      <p className="event-card__venue">{event.venue}</p>
-      <p className="event-card__date">
+      <h3 className="mt-6 mb-1.5 font-editorial text-[26px] leading-[1.2] tracking-[-0.5px] text-ink">
+        {event.name}
+      </h3>
+      <p className="m-0 text-[15px] text-muted">{event.venue}</p>
+      <p className="mt-[17px] mb-[22px] text-sm text-muted">
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
       </p>
-      <div className="event-card__price">
-        <strong>{formatTicketPrice(event.ticketPrice)}</strong>
+      <div className="mt-auto flex items-baseline gap-[7px] border-t border-line pt-4 text-[13px] text-muted">
+        <strong className="text-[21px] font-bold text-ink">
+          {formatTicketPrice(event.ticketPrice)}
+        </strong>
         <span>per ticket</span>
       </div>
-      {error && <FormNotice message={error} variant="error" />}
-      {success && <FormNotice message={success} variant="success" />}
+      {error && (
+        <FormNotice
+          className="mt-4 mb-0"
+          message={error}
+          variant="error"
+        />
+      )}
+      {success && (
+        <FormNotice
+          className="mt-4 mb-0"
+          message={success}
+          variant="success"
+        />
+      )}
       {availableSeats > 0 ? (
         accessToken ? (
-          <form className="event-booking" onSubmit={handleBooking}>
+          <form
+            className="mt-[17px] grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] items-end gap-3 max-[700px]:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)]"
+            onSubmit={handleBooking}
+          >
             <FormField
               id={`tickets-${event.id}`}
               label="Tickets"
@@ -105,17 +126,19 @@ export function EventCard({ event, accessToken }: EventCardProps) {
               onChange={(inputEvent) => setTickets(inputEvent.target.value)}
             />
             <button
-              className="event-booking__button"
+              className="inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-75"
               type="submit"
               disabled={bookingPending}
             >
               {bookingPending ? "Booking..." : "Book tickets"}
-              <span aria-hidden="true">↗</span>
+              <span className="text-base font-normal" aria-hidden="true">
+                ↗
+              </span>
             </button>
           </form>
         ) : (
           <Link
-            className="event-booking__link"
+            className="mt-[17px] inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white no-underline transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
             to="/login"
             state={{ notice: "Log in to book this event." }}
           >
@@ -123,7 +146,9 @@ export function EventCard({ event, accessToken }: EventCardProps) {
           </Link>
         )
       ) : (
-        <p className="event-card__sold-out">This event is sold out.</p>
+        <p className="mt-5 mb-0 text-sm font-bold text-crimson">
+          This event is sold out.
+        </p>
       )}
     </article>
   );

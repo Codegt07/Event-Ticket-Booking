@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FormNotice } from "../components/FormNotice";
 import { SiteHeader } from "../components/SiteHeader";
+import { SiteShell } from "../components/SiteShell";
 import { getJson, postJson } from "../lib/api";
 import { formatEventDate, formatTicketPrice } from "../lib/format";
 import type {
@@ -111,46 +112,77 @@ export default function BookingsPage() {
   }
 
   return (
-    <div className="site-shell">
+    <SiteShell>
       <SiteHeader />
-      <main className="bookings-main">
-        <section className="bookings-intro">
-          <p className="eyebrow">The moments you’ve saved</p>
-          <h1>My bookings.</h1>
-          <p>Your tickets and plans, gathered in one place.</p>
+      <main className="px-[5.3%] pt-[77px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-12 max-[700px]:pb-[62px]">
+        <section className="mb-[42px] max-w-[760px] max-[700px]:mb-7">
+          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+            The moments you’ve saved
+          </p>
+          <h1 className="mt-[14px] mb-4 font-editorial text-[clamp(44px,5.5vw,72px)] leading-[1.06] tracking-[-2.6px] text-ink max-[700px]:text-[clamp(42px,11vw,58px)] max-[700px]:tracking-[-1.8px]">
+            My bookings.
+          </h1>
+          <p className="m-0 text-[17px] leading-[1.8] text-muted">
+            Your tickets and plans, gathered in one place.
+          </p>
         </section>
 
         {bookingsState.status === "unauthenticated" && (
-          <section className="bookings-message">
-            <h2>Sign in to see your bookings.</h2>
-            <p>
+          <section className="border border-line bg-[#fffdfa] px-7 py-[42px] text-center">
+            <h2 className="mt-[7px] mb-2.5 font-editorial text-[28px] leading-[1.25] text-ink">
+              Sign in to see your bookings.
+            </h2>
+            <p className="m-0 text-[15px] leading-[1.7] text-muted">
               Your next night out is just a moment away.
-              <Link to="/login">Log in to view your bookings</Link>
+              <Link
+                className="mx-auto mt-[15px] block w-fit text-sm font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                to="/login"
+              >
+                Log in to view your bookings
+              </Link>
             </p>
           </section>
         )}
 
         {bookingsState.status === "loading" && (
-          <p className="bookings-loading" role="status">
+          <p
+            className="m-0 border border-line p-8 text-base text-muted"
+            role="status"
+          >
             Loading your bookings...
           </p>
         )}
 
         {bookingsState.status === "error" && (
-          <FormNotice message={bookingsState.message} variant="error" />
+          <FormNotice
+            className="mb-[18px] mt-0"
+            message={bookingsState.message}
+            variant="error"
+          />
         )}
 
         {cancellationError && (
-          <FormNotice message={cancellationError} variant="error" />
+          <FormNotice
+            className="mb-[18px] mt-0"
+            message={cancellationError}
+            variant="error"
+          />
         )}
 
         {bookingsState.status === "success" &&
           bookingsState.bookings.length === 0 && (
-            <section className="bookings-message">
-              <span aria-hidden="true">✳</span>
-              <h2>You haven't booked anything yet.</h2>
-              <p>Find an event and make a plan you’ll look forward to.</p>
-              <Link className="button button--red" to="/events">
+            <section className="border border-line bg-[#fffdfa] px-7 py-[42px] text-center">
+              <span className="text-[28px] text-crimson" aria-hidden="true">✳</span>
+              <h2 className="mt-[7px] mb-2.5 font-editorial text-[28px] leading-[1.25] text-ink">
+                You haven't booked anything yet.
+              </h2>
+              <p className="m-0 text-[15px] leading-[1.7] text-muted">
+                Find an event and make a plan you’ll look forward to.
+              </p>
+              <Link
+                className="mt-[21px] inline-flex min-h-[54px] items-center justify-center gap-6 rounded-sm bg-crimson px-[23px] text-[15px] font-semibold text-white no-underline transition hover:-translate-y-0.5 hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+                to="/events"
+              >
                 Explore events <span aria-hidden="true">↗</span>
               </Link>
             </section>
@@ -159,60 +191,73 @@ export default function BookingsPage() {
         {bookingsState.status === "success" &&
           bookingsState.bookings.length > 0 && (
             <section
-              className="booking-list"
+              className="grid gap-4"
               aria-label="Your bookings"
               aria-live="polite"
             >
               {bookingsState.bookings.map((booking) => (
-                <article className="booking-card" key={booking.id}>
-                  <div className="booking-card__heading">
+                <article
+                  className="border border-line bg-white px-7 py-[25px] max-[700px]:px-[18px] max-[700px]:py-[22px]"
+                  key={booking.id}
+                >
+                  <div className="flex items-start justify-between gap-6 max-[700px]:flex-col-reverse max-[700px]:gap-[13px]">
                     <div>
-                      <p className="eyebrow">Booking {booking.id.slice(-6)}</p>
-                      <h2>
+                      <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+                        Booking {booking.id.slice(-6)}
+                      </p>
+                      <h2 className="mt-[7px] mb-[5px] font-editorial text-[28px] leading-[1.2] text-ink max-[700px]:text-[25px]">
                         {booking.event?.name ?? "Event details unavailable"}
                       </h2>
                       {booking.event && (
-                        <p className="booking-card__venue">
+                        <p className="m-0 text-[15px] text-muted">
                           {booking.event.venue}
                         </p>
                       )}
                     </div>
                     <span
-                      className={`booking-status booking-status--${booking.status}`}
+                      className={`flex-none rounded-full px-2.5 py-[7px] text-xs font-bold tracking-[0.4px] uppercase ${
+                        booking.status === "confirmed"
+                          ? "bg-[#edf7f0] text-[#23613c]"
+                          : "bg-crimson-wash text-[#912235]"
+                      }`}
                     >
                       {booking.status === "confirmed" ? "Confirmed" : "Cancelled"}
                     </span>
                   </div>
 
                   {booking.event && (
-                    <p className="booking-card__date">
+                    <p className="mt-[14px] mb-0 text-[15px] text-muted">
                       <time dateTime={booking.event.startsAt}>
                         {formatEventDate(booking.event.startsAt)}
                       </time>
                     </p>
                   )}
 
-                  <div className="booking-card__details">
-                    <div>
-                      <span>Tickets</span>
-                      <strong>
+                  <div className="mt-[22px] grid grid-cols-3 gap-[18px] border-t border-line pt-[17px] max-[700px]:grid-cols-2 max-[700px]:gap-4">
+                    <div className="grid gap-[5px]">
+                      <span className="text-[13px] text-muted">Tickets</span>
+                      <strong className="text-[15px] font-bold text-ink">
                         {booking.tickets}{" "}
                         {booking.tickets === 1 ? "ticket" : "tickets"}
                       </strong>
                     </div>
-                    <div>
-                      <span>Total</span>
-                      <strong>{formatTicketPrice(booking.totalPrice)}</strong>
+                    <div className="grid gap-[5px]">
+                      <span className="text-[13px] text-muted">Total</span>
+                      <strong className="text-[15px] font-bold text-ink">
+                        {formatTicketPrice(booking.totalPrice)}
+                      </strong>
                     </div>
-                    <div>
-                      <span>Booked</span>
-                      <strong>{formatEventDate(booking.bookedAt)}</strong>
+                    <div className="grid gap-[5px] max-[700px]:col-span-full">
+                      <span className="text-[13px] text-muted">Booked</span>
+                      <strong className="text-[15px] font-bold text-ink">
+                        {formatEventDate(booking.bookedAt)}
+                      </strong>
                     </div>
                   </div>
 
                   {canCancelBooking(booking) && (
                     <button
-                      className="booking-card__cancel"
+                      className="mt-[21px] min-h-[42px] cursor-pointer rounded-sm border border-[#d8b8ba] bg-white px-[14px] text-sm font-bold text-crimson transition hover:border-crimson hover:bg-[#fff5f6] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-70"
                       type="button"
                       disabled={cancellingId === booking.id}
                       onClick={() => handleCancellation(booking.id)}
@@ -227,6 +272,6 @@ export default function BookingsPage() {
             </section>
           )}
       </main>
-    </div>
+    </SiteShell>
   );
 }
