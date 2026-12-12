@@ -1,0 +1,172 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+const mockFetch = vi.fn();
+const storedValues = new Map<string, string>();
+const localStorageMock = {
+  clear: () => storedValues.clear(),
+  getItem: (key: string) => storedValues.get(key) ?? null,
+  removeItem: (key: string) => storedValues.delete(key),
+  setItem: (key: string, value: string) => storedValues.set(key, value),
+};
+
+const jsonResponse = (body: unknown, ok = true, status = 200) => ({
+  ok,
+  status,
+  json: async () => body,
+});
+
+beforeEach(() => {
+  window.history.replaceState({}, "", "/login");
+  storedValues.clear();
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: localStorageMock,
+  });
+  vi.stubGlobal("fetch", mockFetch);
+  mockFetch.mockReset();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  storedValues.clear();
+  window.history.replaceState({}, "", "/");
+});
+
+describe("authentication screens", () => {
+  it("submits login credentials, stores the token, and signs the user in", async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({
+        message: "Login successful",
+        token: "test-access-token",
+        user: {
+          id: "user-1",
+          name: "Riley Hart",
+          email: "riley@example.com",
+          role: "user",
+        },
+      })
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "riley@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^log in$/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/auth\/login$/),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            email: "riley@example.com",
+            password: "Password123",
+          }),
+        })
+      );
+    });
+    expect(window.localStorage.getItem("moment.accessToken")).toBe(
+      "test-access-token"
+    );
+    expect(await screen.findByText(/welcome back, riley/i)).toBeInTheDocument();
+  });
+
+  it("shows a clear login error when credentials are rejected", async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ message: "Invalid email or password" }, false, 401)
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "riley@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "wrong-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^log in$/i }));
+
+    expect(
+      await screen.findByRole("alert")
+    ).toHaveTextContent("Invalid email or password");
+    expect(window.localStorage.getItem("moment.accessToken")).toBeNull();
+  });
+
+  it("registers an account and offers a login confirmation", async () => {
+    window.history.replaceState({}, "", "/register");
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          message: "User registered successfully",
+          user: {
+            id: "user-2",
+            name: "Sam Lee",
+            email: "sam@example.com",
+          },
+        },
+        true,
+        201
+      )
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/full name/i), {
+      target: { value: "Sam Lee" },
+    });
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "sam@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /create account/i })
+    );
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/api\/auth\/register$/),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            name: "Sam Lee",
+            email: "sam@example.com",
+            password: "Password123",
+          }),
+        })
+      );
+    });
+    expect(
+      await screen.findByText(/account created\. log in to continue/i)
+    ).toBeInTheDocument();
+  });
+
+  it("shows registration validation errors from the API", async () => {
+    window.history.replaceState({}, "", "/register");
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ message: "Email is already registered" }, false, 409)
+    );
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/full name/i), {
+      target: { value: "Sam Lee" },
+    });
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "sam@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /create account/i })
+    );
+
+    expect(
+      await screen.findByRole("alert")
+    ).toHaveTextContent("Email is already registered");
+  });
+});
