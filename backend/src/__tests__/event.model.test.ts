@@ -1,7 +1,7 @@
 import path from "path";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { Event } from "../models/event.model";
+import { Event, IEvent } from "../models/event.model";
 
 dotenv.config({
   path: path.resolve(__dirname, "../../.env.test"),
@@ -11,7 +11,7 @@ dotenv.config({
 
 const MONGO_URI = process.env.MONGO_URI_TEST;
 
-const validEvent = {
+const validEvent: IEvent = {
   eventCode: "EVT-2027-001",
   name: "Summer Sounds",
   venue: "Riverside Park",
