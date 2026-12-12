@@ -1,7 +1,9 @@
 import "./App.css";
 import "./AuthPages.css";
 import "./EventsPage.css";
+import "./BookingPages.css";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import BookingsPage from "./pages/BookingsPage";
 import { SiteHeader } from "./components/SiteHeader";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -139,6 +141,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/events" element={<EventsPage />} />
+        <Route path="/bookings" element={<BookingsPage />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
     </BrowserRouter>

@@ -171,6 +171,7 @@ function EventFiltersForm({
 export default function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.toString();
+  const accessToken = window.localStorage.getItem("moment.accessToken");
   const [searchState, setSearchState] = useState<SearchState>(() => ({
     query,
     status: "loading",
@@ -193,7 +194,7 @@ export default function EventsPage() {
       try {
         const response = await getJson<EventSearchResponse>(
           path,
-          controller.signal
+          { signal: controller.signal }
         );
         if (!controller.signal.aborted) {
           setSearchState({
@@ -284,7 +285,11 @@ export default function EventsPage() {
           {!loading && !error && events.length > 0 && (
             <div className="event-grid">
               {events.map((event) => (
-                <EventCard event={event} key={event.id} />
+                <EventCard
+                  event={event}
+                  key={`${event.id}-${event.availableSeats}`}
+                  accessToken={accessToken}
+                />
               ))}
             </div>
           )}

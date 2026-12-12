@@ -1,6 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 export function SiteHeader() {
+  const isBookingsPage = useLocation().pathname === "/bookings";
+
   return (
     <header className="site-header">
       <Link className="brand" to="/" aria-label="Moment home">
@@ -12,13 +14,17 @@ export function SiteHeader() {
 
       <nav className="main-nav" aria-label="Main navigation">
         <Link
-          className="main-nav__link main-nav__link--active"
+          className={`main-nav__link${isBookingsPage ? "" : " main-nav__link--active"}`}
           to="/events"
-          aria-current="page"
+          aria-current={isBookingsPage ? undefined : "page"}
         >
           Discover
         </Link>
-        <Link className="main-nav__link" to="/bookings">
+        <Link
+          className={`main-nav__link${isBookingsPage ? " main-nav__link--active" : ""}`}
+          to="/bookings"
+          aria-current={isBookingsPage ? "page" : undefined}
+        >
           My bookings
         </Link>
       </nav>
