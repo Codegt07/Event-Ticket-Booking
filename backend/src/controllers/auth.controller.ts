@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { registerUser } from "../services/auth.service";
+import { loginUser, registerUser } from "../services/auth.service";
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -22,4 +22,14 @@ export const register = async (req: Request, res: Response) => {
       error instanceof Error ? error.message : "Registration failed";
     return res.status(400).json({ message });
   }
+};
+
+export const login = async (req: Request, res: Response) => {
+  const result = await loginUser({
+    email: req.body?.email,
+    password: req.body?.password,
+  });
+  const { status, ...response } = result;
+
+  return res.status(status).json(response);
 };

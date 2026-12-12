@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { IUserDocument, User } from "../models/user.model";
 
 export interface RegisterInput {
@@ -16,6 +17,28 @@ export interface RegisterResult {
     email: string;
   };
 }
+
+export interface LoginInput {
+  email: unknown;
+  password: unknown;
+}
+
+export type LoginResult =
+  | {
+      status: 200;
+      message: string;
+      token: string;
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        role: IUserDocument["role"];
+      };
+    }
+  | {
+      status: 400 | 401 | 500;
+      message: string;
+    };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -61,6 +84,52 @@ export const registerUser = async (
       id: createdUser.id,
       name: createdUser.name,
       email: createdUser.email,
+    },
+  };
+};
+
+export const loginUser = async (input: LoginInput): Promise<LoginResult> => {
+  if (typeof input.email !== "string") {
+    return { status: 400, message: "Email is required" };
+  }
+
+  const email = input.email.trim().toLowerCase();
+  if (!emailPattern.test(email)) {
+    return { status: 400, message: "Valid email is required" };
+  }
+
+  if (typeof input.password !== "string" || input.password.length === 0) {
+    return { status: 400, message: "Password is required" };
+  }
+
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return {
+      status: 500,
+      message: "Authentication service is not configured",
+    };
+  }
+
+  const user = await User.findOne({ email });
+  if (!user || !(await bcrypt.compare(input.password, user.password))) {
+    return { status: 401, message: "Invalid email or password" };
+  }
+
+  const token = jwt.sign(
+    { role: user.role },
+    secret,
+    { subject: user.id, expiresIn: "1h" }
+  );
+
+  return {
+    status: 200,
+    message: "Login successful",
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
     },
   };
 };

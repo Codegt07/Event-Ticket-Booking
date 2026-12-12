@@ -73,7 +73,7 @@ describe("POST /api/auth/login", () => {
       .send({ ...credentials, password: "WrongPassword@123" });
 
     expect(res.status).toBe(401);
-    expect(res.body).toHaveProperty("message");
+    expect(res.body.message).toBe("Invalid email or password");
   });
 
   it("rejects an unknown email with the same generic unauthorized response", async () => {
@@ -82,7 +82,22 @@ describe("POST /api/auth/login", () => {
     const res = await request(app).post(LOGIN_URL).send(credentials);
 
     expect(res.status).toBe(401);
-    expect(res.body).toHaveProperty("message");
+    expect(res.body.message).toBe("Invalid email or password");
+  });
+
+  it("returns a server error when the JWT signing secret is not configured", async () => {
+    delete process.env.JWT_SECRET;
+    findUser.mockResolvedValue(storedUser);
+
+    try {
+      const res = await request(app).post(LOGIN_URL).send(credentials);
+
+      expect(res.status).toBe(500);
+      expect(res.body.message).toBe("Authentication service is not configured");
+      expect(findUser).not.toHaveBeenCalled();
+    } finally {
+      process.env.JWT_SECRET = JWT_SECRET;
+    }
   });
 
   it.each([
