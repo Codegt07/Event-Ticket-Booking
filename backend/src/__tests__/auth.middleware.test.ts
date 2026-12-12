@@ -6,8 +6,8 @@ import { authenticateToken, requireRole } from "../middleware/auth.middleware";
 const JWT_SECRET = "test-only-jwt-secret-for-middleware-tests";
 const app = express();
 
-app.get("/protected", authenticateToken, (_req, res) => {
-  res.sendStatus(200);
+app.get("/protected", authenticateToken, (req, res) => {
+  res.status(200).json({ user: req.user });
 });
 app.get("/admin", authenticateToken, requireRole("admin"), (_req, res) => {
   res.sendStatus(200);
@@ -64,6 +64,7 @@ describe("JWT authorization middleware", () => {
       .set("Authorization", `Bearer ${createToken()}`);
 
     expect(res.status).toBe(200);
+    expect(res.body.user).toEqual({ id: "user-123", role: "user" });
   });
 
   it("rejects a non-admin user from an admin-only route", async () => {
