@@ -7,6 +7,7 @@ import {
   searchEvents,
   updateEvent,
 } from "../controllers/event.controller";
+import { bookEvent } from "../controllers/booking.controller";
 import {
   authenticateToken,
   requireRole,
@@ -23,6 +24,7 @@ router.post(
   requireRole("admin"),
   addEventSeats
 );
+router.post("/:id/book", authenticateToken, bookEvent);
 router.put("/:id", authenticateToken, requireRole("admin"), updateEvent);
 router.delete("/:id", authenticateToken, requireRole("admin"), deleteEvent);
 
