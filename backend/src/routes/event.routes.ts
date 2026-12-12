@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  addEventSeats,
   createEvent,
   deleteEvent,
   listUpcomingEvents,
@@ -16,6 +17,12 @@ const router = Router();
 router.get("/search", searchEvents);
 router.get("/", listUpcomingEvents);
 router.post("/", authenticateToken, requireRole("admin"), createEvent);
+router.post(
+  "/:id/add-seats",
+  authenticateToken,
+  requireRole("admin"),
+  addEventSeats
+);
 router.put("/:id", authenticateToken, requireRole("admin"), updateEvent);
 router.delete("/:id", authenticateToken, requireRole("admin"), deleteEvent);
 

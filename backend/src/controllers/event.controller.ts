@@ -190,6 +190,47 @@ export const deleteEvent = async (
   }
 };
 
+export const addEventSeats = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid event ID" });
+  }
+
+  const body: unknown = req.body;
+  if (
+    !isRecord(body) ||
+    typeof body.seats !== "number" ||
+    !Number.isInteger(body.seats) ||
+    body.seats < 1
+  ) {
+    return res
+      .status(400)
+      .json({ message: "Seats must be a positive whole number" });
+  }
+
+  try {
+    const event = await Event.findByIdAndUpdate(
+      req.params.id,
+      { $inc: { availableSeats: body.seats } },
+      { returnDocument: "after", runValidators: true }
+    );
+
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    return res.status(200).json({
+      message: "Seats added successfully",
+      event: serializeEvent(event),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const listUpcomingEvents = async (_req: Request, res: Response) => {
   const events = await Event.find({ startsAt: { $gt: new Date() } }).sort({
     startsAt: 1,
