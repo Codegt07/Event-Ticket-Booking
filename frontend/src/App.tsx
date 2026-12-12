@@ -1,4 +1,8 @@
 import "./App.css";
+import "./AuthPages.css";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 
 const categories = [
   { label: "Live music", value: "concert" },
@@ -7,16 +11,16 @@ const categories = [
   { label: "Ideas & culture", value: "conference" },
 ];
 
-function App() {
+function LandingPage() {
   return (
     <div className="site-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Moment home">
+        <Link className="brand" to="/" aria-label="Moment home">
           <span className="brand__mark" aria-hidden="true">
             m.
           </span>
           <span className="brand__name">moment</span>
-        </a>
+        </Link>
 
         <nav className="main-nav" aria-label="Main navigation">
           <a className="main-nav__link main-nav__link--active" href="#events">
@@ -28,13 +32,13 @@ function App() {
         </nav>
 
         <div className="header-actions">
-          <a className="login-link" href="/login">
+          <Link className="login-link" to="/login">
             Log in
-          </a>
-          <a className="button button--small button--red" href="/register">
+          </Link>
+          <Link className="button button--small button--red" to="/register">
             Create account
             <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -143,16 +147,29 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <a className="brand brand--footer" href="/" aria-label="Moment home">
+        <Link className="brand brand--footer" to="/" aria-label="Moment home">
           <span className="brand__mark" aria-hidden="true">
             m.
           </span>
           <span className="brand__name">moment</span>
-        </a>
+        </Link>
         <span>Make time for what moves you.</span>
         <span className="site-footer__copyright">© Moment</span>
       </footer>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="*" element={<LandingPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
