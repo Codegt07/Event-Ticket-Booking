@@ -1,6 +1,11 @@
 import { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
-import { Event } from "../models/event.model";
+import {
+  EVENT_CATEGORIES,
+  Event,
+  EventCategory,
+  IEventDocument,
+} from "../models/event.model";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -12,6 +17,70 @@ const isDuplicateKeyError = (
   error !== null &&
   "code" in error &&
   error.code === 11000;
+
+const isEventCategory = (value: string): value is EventCategory =>
+  EVENT_CATEGORIES.some((category) => category === value);
+
+const readOptionalQueryString = (
+  value: unknown
+): string | null | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return null;
+  }
+
+  return value.trim();
+};
+
+const parseOptionalDate = (
+  value: string | null | undefined,
+  includeDayEnd = false
+): Date | null | undefined => {
+  if (value === undefined || value === null) {
+    return value;
+  }
+
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) {
+    return null;
+  }
+
+  const date = new Date(timestamp);
+  if (includeDayEnd && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+};
+
+const parseOptionalPrice = (value: unknown): number | null | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return null;
+  }
+
+  const price = Number(value);
+  return Number.isFinite(price) && price >= 0 ? price : null;
+};
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const serializeEvent = (event: IEventDocument) => ({
+  id: event._id.toString(),
+  eventCode: event.eventCode,
+  name: event.name,
+  venue: event.venue,
+  category: event.category,
+  startsAt: event.startsAt,
+  ticketPrice: event.ticketPrice,
+  availableSeats: event.availableSeats,
+});
 
 export const createEvent = async (
   req: Request,
@@ -37,16 +106,7 @@ export const createEvent = async (
 
     return res.status(201).json({
       message: "Event created successfully",
-      event: {
-        id: event.id,
-        eventCode: event.eventCode,
-        name: event.name,
-        venue: event.venue,
-        category: event.category,
-        startsAt: event.startsAt,
-        ticketPrice: event.ticketPrice,
-        availableSeats: event.availableSeats,
-      },
+      event: serializeEvent(event),
     });
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError) {
@@ -59,4 +119,74 @@ export const createEvent = async (
 
     return next(error);
   }
+};
+
+export const listUpcomingEvents = async (_req: Request, res: Response) => {
+  const events = await Event.find({ startsAt: { $gt: new Date() } }).sort({
+    startsAt: 1,
+  });
+
+  return res.status(200).json({ events: events.map(serializeEvent) });
+};
+
+export const searchEvents = async (req: Request, res: Response) => {
+  const name = readOptionalQueryString(req.query.name);
+  const venue = readOptionalQueryString(req.query.venue);
+  const categoryValue = readOptionalQueryString(req.query.category);
+  const category =
+    categoryValue === undefined || categoryValue === null
+      ? categoryValue
+      : categoryValue.toLowerCase();
+  const startDateValue = readOptionalQueryString(req.query.startDate);
+  const endDateValue = readOptionalQueryString(req.query.endDate);
+  const startDate = parseOptionalDate(startDateValue);
+  const endDate = parseOptionalDate(endDateValue, true);
+  const minPrice = parseOptionalPrice(req.query.minPrice);
+  const maxPrice = parseOptionalPrice(req.query.maxPrice);
+
+  if (
+    name === null ||
+    venue === null ||
+    category === null ||
+    startDateValue === null ||
+    endDateValue === null ||
+    startDate === null ||
+    endDate === null ||
+    minPrice === null ||
+    maxPrice === null ||
+    (category !== undefined && !isEventCategory(category)) ||
+    (startDate !== undefined &&
+      endDate !== undefined &&
+      startDate > endDate) ||
+    (minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice)
+  ) {
+    return res.status(400).json({ message: "Invalid search filters" });
+  }
+
+  const priceRange = {
+    ...(minPrice !== undefined ? { $gte: minPrice } : {}),
+    ...(maxPrice !== undefined ? { $lte: maxPrice } : {}),
+  };
+  const filter = {
+    startsAt: {
+      $gt: new Date(),
+      ...(startDate ? { $gte: startDate } : {}),
+      ...(endDate ? { $lte: endDate } : {}),
+    },
+    ...(name
+      ? { name: { $regex: new RegExp(escapeRegex(name), "i") } }
+      : {}),
+    ...(venue
+      ? { venue: { $regex: new RegExp(escapeRegex(venue), "i") } }
+      : {}),
+    ...(category ? { category } : {}),
+    ...(minPrice !== undefined || maxPrice !== undefined
+      ? { ticketPrice: priceRange }
+      : {}),
+  };
+
+  const events = await Event.find(filter).sort({ startsAt: 1 });
+  return res.status(200).json({ events: events.map(serializeEvent) });
 };
