@@ -33,7 +33,7 @@
 }
 
 .brand__name {
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 720;
   letter-spacing: -1px;
 }
@@ -52,7 +52,7 @@
 .main-nav__link,
 .login-link {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 550;
   text-decoration: none;
   transition: color 160ms ease;
@@ -77,7 +77,7 @@
   padding: 0 23px;
   border: 1px solid transparent;
   border-radius: 3px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 650;
   text-decoration: none;
   transition:
@@ -115,7 +115,7 @@
   min-height: 43px;
   gap: 15px;
   padding: 0 17px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .hero-section {
@@ -136,7 +136,7 @@
 .eyebrow {
   margin: 0;
   color: var(--red);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 720;
   letter-spacing: 1.65px;
   line-height: 1.5;
@@ -171,11 +171,11 @@
 }
 
 .hero-description {
-  max-width: 440px;
+  max-width: 460px;
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
-  line-height: 1.9;
+  font-size: 17px;
+  line-height: 1.8;
 }
 
 .hero-actions {
@@ -190,7 +190,7 @@
   gap: 10px;
   align-items: center;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 620;
   text-decoration: none;
 }
@@ -210,7 +210,7 @@
   gap: 12px;
   margin-top: 52px;
   color: #817a75;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.1px;
 }
 
@@ -323,7 +323,7 @@
 
 .ticket-card__topline {
   color: #8c817c;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.4px;
 }
@@ -336,8 +336,8 @@
 
 .ticket-card__title {
   color: var(--ink);
-  font: 400 38px/1.05 var(--serif);
-  letter-spacing: -1.6px;
+  font: 400 42px/1.05 var(--serif);
+  letter-spacing: -1.8px;
 }
 
 .ticket-card__rule {
@@ -347,7 +347,7 @@
 
 .ticket-card__bottom {
   color: var(--red);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 720;
   letter-spacing: 1.05px;
 }
@@ -371,7 +371,7 @@
   border-radius: 50%;
   background: var(--red);
   color: white;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 1.4px;
   line-height: 1.55;
@@ -383,7 +383,7 @@
   left: 25px;
   bottom: 21px;
   color: #9c7770;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.5px;
 }
@@ -401,7 +401,7 @@
 .discovery-strip h2 {
   margin: 8px 0 0;
   color: var(--ink);
-  font: 400 24px/1.25 var(--serif);
+  font: 400 28px/1.25 var(--serif);
   letter-spacing: -0.5px;
 }
 
@@ -412,14 +412,14 @@
 }
 
 .category-pill {
-  min-height: 73px;
+  min-height: 80px;
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 0 13px;
   border: 1px solid var(--line);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 650;
   text-decoration: none;
   transition:
@@ -438,7 +438,7 @@
   align-self: flex-start;
   margin-top: 13px;
   color: var(--red);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.7px;
 }
@@ -490,7 +490,7 @@
   gap: 11px;
   margin-top: 23px;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -506,7 +506,7 @@
   justify-content: space-between;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .brand--footer .brand__mark {
@@ -600,14 +600,14 @@
   }
 
   .login-link {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .button--small {
     min-height: 38px;
     gap: 8px;
     padding: 0 11px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .hero-section {
@@ -628,7 +628,7 @@
 
   .hero-description {
     max-width: 420px;
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.8;
   }
 
@@ -642,7 +642,7 @@
     min-height: 49px;
     gap: 19px;
     padding: 0 17px;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .hero-note {
@@ -672,7 +672,7 @@
   }
 
   .ticket-card__title {
-    font-size: 31px;
+    font-size: 34px;
   }
 
   .art-stamp {
@@ -680,7 +680,7 @@
     height: 76px;
     right: 5%;
     bottom: 11%;
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .discovery-strip {
@@ -689,7 +689,7 @@
   }
 
   .discovery-strip h2 {
-    font-size: 22px;
+    font-size: 25px;
   }
 
   .category-list {
@@ -701,7 +701,7 @@
     min-height: 65px;
     gap: 7px;
     padding: 0 10px;
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .manifesto {
