@@ -10,12 +10,13 @@ export const register = async (req: Request, res: Response) => {
       role: req.body?.role,
     });
 
-    if (result.status === 409) {
-      return res.status(409).json({ message: result.message });
+    if (result.status !== 201) {
+      return res.status(result.status).json({ message: result.message });
     }
 
     return res.status(201).json({
       message: result.message,
+      token: result.token,
       user: result.user,
     });
   } catch (error) {

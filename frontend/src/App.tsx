@@ -4,10 +4,40 @@ import { SiteHeader } from "./components/SiteHeader";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import EventsPage from "./pages/EventsPage";
-import { eventCategories } from "./data/eventCategories";
+import { eventCategories, type EventCategory } from "./data/eventCategories";
 import { SiteShell } from "./components/SiteShell";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminEventsPage from "./pages/AdminEventsPage";
+
+const categoryImages: Record<EventCategory, string> = {
+  concert:
+    "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=960&q=85",
+  theatre:
+    "https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=960&q=85",
+  sports:
+    "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=960&q=85",
+  conference:
+    "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=960&q=85",
+};
+
+const photoLane = [
+  {
+    src: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=720&q=85",
+    label: "Festival nights",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?auto=format&fit=crop&w=720&q=85",
+    label: "Open-air shows",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=720&q=85",
+    label: "Live on stage",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?auto=format&fit=crop&w=720&q=85",
+    label: "Front-row energy",
+  },
+];
 
 function LandingPage() {
   return (
@@ -118,21 +148,68 @@ function LandingPage() {
           <div
             className="grid grid-cols-4 gap-2.5 max-[700px]:grid-cols-2 max-[700px]:gap-2"
             aria-label="Event categories"
+            role="group"
           >
             {eventCategories.map((category, index) => (
               <Link
-                className="group flex min-h-[80px] items-center gap-[9px] border border-line px-[13px] text-sm font-semibold text-ink no-underline transition hover:border-crimson hover:bg-crimson hover:text-white focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[65px] max-[700px]:gap-[7px] max-[700px]:px-[10px] max-[700px]:text-[13px]"
+                className="group relative flex min-h-[190px] items-end overflow-hidden bg-ink px-4 py-4 text-sm font-semibold text-white no-underline shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft max-[700px]:min-h-[150px] max-[700px]:px-3 max-[700px]:py-3"
                 to={`/events?category=${category.value}`}
                 key={category.value}
               >
-                <span className="mt-[13px] self-start text-xs font-bold tracking-[0.7px] text-crimson group-hover:text-[#f7cbd0]">
-                  {`0${index + 1}`}
-                </span>
-                {category.label}
-                <span className="ml-auto text-sm text-crimson group-hover:text-white" aria-hidden="true">
-                  ↗
+                <img
+                  className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105"
+                  src={categoryImages[category.value]}
+                  alt=""
+                  loading="lazy"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20 transition group-hover:from-crimson-dark/90" />
+                <span className="relative z-10 flex w-full items-end gap-2">
+                  <span className="mr-auto">
+                    <span className="mb-1 block text-[11px] font-bold tracking-[1.4px] text-white/75">
+                      {`0${index + 1}`}
+                    </span>
+                    <span className="text-[17px] font-semibold max-[700px]:text-[15px]">
+                      {category.label}
+                    </span>
+                  </span>
+                  <span className="text-sm text-white" aria-hidden="true">
+                    ↗
+                  </span>
                 </span>
               </Link>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="photo-lane relative overflow-hidden border-b border-line py-5"
+          aria-label="A moving gallery of event moments"
+          role="region"
+        >
+          <div className="photo-lane-track">
+            {[0, 1].map((setIndex) => (
+              <div
+                className="photo-lane-set"
+                key={setIndex}
+                aria-hidden={setIndex === 1}
+              >
+                {photoLane.map((photo) => (
+                  <figure
+                    className="relative m-0 h-[155px] w-[245px] shrink-0 overflow-hidden rounded-sm bg-crimson-wash max-[700px]:h-[125px] max-[700px]:w-[195px]"
+                    key={`${setIndex}-${photo.label}`}
+                  >
+                    <img
+                      className="size-full object-cover"
+                      src={photo.src}
+                      alt=""
+                      loading="lazy"
+                    />
+                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-3 pt-8 text-sm font-semibold text-white">
+                      {photo.label}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
             ))}
           </div>
         </section>

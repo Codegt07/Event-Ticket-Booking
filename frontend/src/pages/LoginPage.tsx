@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { postJson } from "../lib/api";
 import { AuthFormShell } from "../components/AuthFormShell";
 import { FormField } from "../components/FormField";
 import { FormNotice } from "../components/FormNotice";
 import { SubmitButton } from "../components/SubmitButton";
+import { getUserRole } from "../lib/auth";
 
 type LoginResponse = {
   token: string;
@@ -28,18 +29,27 @@ function getRouteNotice(state: unknown) {
 
 export default function LoginPage() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const accessToken = window.localStorage.getItem("moment.accessToken");
+  const userRole = getUserRole(accessToken);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(() => getRouteNotice(location.state));
-  const [userRole, setUserRole] = useState<"admin" | "user" | null>(null);
+  const success = getRouteNotice(location.state);
   const [loading, setLoading] = useState(false);
+
+  if (userRole) {
+    return (
+      <Navigate
+        to={userRole === "admin" ? "/admin" : "/events"}
+        replace
+      />
+    );
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSuccess(null);
-    setUserRole(null);
     setLoading(true);
 
     try {
@@ -48,8 +58,9 @@ export default function LoginPage() {
         password,
       });
       window.localStorage.setItem("moment.accessToken", result.token);
-      setUserRole(result.user.role);
-      setSuccess(`Welcome back, ${result.user.name}.`);
+      navigate(result.user.role === "admin" ? "/admin" : "/events", {
+        replace: true,
+      });
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -66,6 +77,10 @@ export default function LoginPage() {
       eyebrow="Your next moment awaits"
       title="Welcome back."
       description="Sign in to pick up where your next great night out begins."
+      visualImage="https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=1400&q=90"
+      visualEyebrow="LIVE MOMENTS, RIGHT AHEAD"
+      visualTitle="Make tonight a story worth telling."
+      visualCopy="Find the shows, ideas and shared moments you’ll be glad you made time for."
       footer={
         <>
           New to Moment?{" "}
@@ -78,20 +93,28 @@ export default function LoginPage() {
         </>
       }
     >
-      {success && <FormNotice message={success} variant="success" />}
-      {success && userRole === "admin" && (
-        <Link
-          className="mt-4 inline-flex text-sm font-bold text-crimson no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
-          to="/admin"
-        >
-          Open admin event management
-        </Link>
+      {success && (
+        <FormNotice
+          className="my-2 xl:my-[22px]"
+          message={success}
+          variant="success"
+        />
       )}
-      {error && <FormNotice message={error} variant="error" />}
-      <form className="mt-[30px] grid gap-[18px]" onSubmit={handleSubmit}>
+      {error && (
+        <FormNotice
+          className="my-2 xl:my-[22px]"
+          message={error}
+          variant="error"
+        />
+      )}
+      <form
+        className="auth-compact-form mt-3 grid gap-2 xl:mt-[30px] xl:gap-[18px]"
+        onSubmit={handleSubmit}
+      >
         <FormField
           id="email"
           label="Email address"
+          compact
           type="email"
           autoComplete="email"
           required
@@ -101,13 +124,14 @@ export default function LoginPage() {
         <FormField
           id="password"
           label="Password"
+          compact
           type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <SubmitButton loading={loading} loadingLabel="Signing in...">
+        <SubmitButton compact loading={loading} loadingLabel="Signing in...">
           Log in
         </SubmitButton>
       </form>

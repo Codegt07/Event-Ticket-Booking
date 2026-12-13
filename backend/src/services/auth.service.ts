@@ -9,16 +9,22 @@ export interface RegisterInput {
   role?: unknown;
 }
 
-export interface RegisterResult {
-  status: 201 | 409;
-  message: string;
-  user?: {
-    id: string;
-    name: string;
-    email: string;
-    role: IUserDocument["role"];
-  };
-}
+export type RegisterResult =
+  | {
+      status: 201;
+      message: string;
+      token: string;
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        role: IUserDocument["role"];
+      };
+    }
+  | {
+      status: 409 | 500;
+      message: string;
+    };
 
 export interface LoginInput {
   email: unknown;
@@ -77,6 +83,14 @@ export const registerUser = async (
     };
   }
 
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return {
+      status: 500,
+      message: "Authentication service is not configured",
+    };
+  }
+
   const passwordHash = await bcrypt.hash(input.password, 10);
   const createdUser = await User.create({
     name: input.name.trim(),
@@ -84,10 +98,16 @@ export const registerUser = async (
     password: passwordHash,
     role,
   });
+  const token = jwt.sign(
+    { role: createdUser.role },
+    secret,
+    { subject: createdUser.id, expiresIn: "1h" }
+  );
 
   return {
     status: 201,
     message: "User registered successfully",
+    token,
     user: {
       id: createdUser.id,
       name: createdUser.name,
