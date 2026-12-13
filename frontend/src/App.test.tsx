@@ -31,5 +31,24 @@ describe("premium red and white landing page", () => {
     expect(
       screen.getByRole("link", { name: /create account/i })
     ).toBeInTheDocument();
+
+    const categoryLinks = within(
+      screen.getByRole("group", { name: "Event categories" })
+    );
+    expect(
+      categoryLinks.getByRole("link", { name: /live music/i }).querySelector("img")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("A moving gallery of event moments")
+    ).toBeInTheDocument();
+    const categoryImage = categoryLinks
+      .getByRole("link", { name: /live music/i })
+      .querySelector("img");
+    const laneImage = screen
+      .getByLabelText("A moving gallery of event moments")
+      .querySelector("img");
+    expect(categoryImage?.getAttribute("src")).not.toBe(
+      laneImage?.getAttribute("src")
+    );
   });
 });

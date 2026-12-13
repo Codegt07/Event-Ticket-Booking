@@ -56,9 +56,24 @@ afterEach(() => {
 });
 
 describe("event discovery", () => {
+  it("shows a visual event banner before search and filters", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: /find your next moment/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "A crowd at a live event" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("searchbox", { name: "Event name" })
+    ).toBeInTheDocument();
+  });
+
   it("loads and displays event details from the public search endpoint", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ events: [event] }));
-    const { container } = render(<App />);
+    render(<App />);
 
     expect(
       await screen.findByRole("heading", { name: "Live in the Garden" })
@@ -66,7 +81,11 @@ describe("event discovery", () => {
     expect(screen.getByText("Riverside Hall")).toBeInTheDocument();
     expect(screen.getByText("75.50")).toBeInTheDocument();
     expect(screen.getByText("per ticket")).toBeInTheDocument();
-    expect(container.querySelector("img")).toHaveAttribute(
+    expect(
+      screen
+        .getByRole("article", { name: "Featured event: Live in the Garden" })
+        .querySelector("img")
+    ).toHaveAttribute(
       "src",
       event.imageUrl
     );
@@ -245,6 +264,33 @@ describe("event discovery", () => {
       screen.queryByRole("button", { name: /book tickets/i })
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Tickets")).not.toBeInTheDocument();
+  });
+
+  it("disables booking for events that have started or sold out", async () => {
+    storedValues.set("moment.accessToken", userToken);
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({
+        events: [
+          { ...event, startsAt: new Date(Date.now() - 60_000).toISOString() },
+          {
+            ...event,
+            id: "event-sold-out",
+            name: "Sold Out Show",
+            availableSeats: 0,
+          },
+        ],
+      })
+    );
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Live in the Garden" });
+
+    expect(
+      screen.getByRole("button", { name: "Event started" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Sold out" })
+    ).toBeDisabled();
   });
 
   it("directs signed-out visitors to log in before booking", async () => {

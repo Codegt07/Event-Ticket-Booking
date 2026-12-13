@@ -170,4 +170,38 @@ describe("admin event management", () => {
       })
     );
   });
+
+  it("adds seats to an event and updates the available count", async () => {
+    storedValues.set("moment.accessToken", adminToken);
+    const updatedEvent = { ...event, availableSeats: 68 };
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse({ events: [event] }))
+      .mockResolvedValueOnce(
+        jsonResponse({ message: "Seats added successfully", event: updatedEvent })
+      );
+    render(<App />);
+
+    await screen.findByRole("heading", { name: "Live in the Garden" });
+    fireEvent.click(screen.getByRole("button", { name: "Add seats" }));
+    fireEvent.change(screen.getByLabelText("Seats to add"), {
+      target: { value: "50" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm add seats" }));
+
+    expect(await screen.findByText("68 seats available")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Seats added successfully."
+    );
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      "http://localhost:5000/api/events/event-1/add-seats",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: `Bearer ${adminToken}`,
+        }),
+        body: JSON.stringify({ seats: 50 }),
+      })
+    );
+  });
 });

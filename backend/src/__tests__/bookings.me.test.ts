@@ -23,6 +23,7 @@ const eventDetails: IEvent = {
   eventCode: "EVT-2030-401",
   name: "My Booked Event",
   venue: "West Hall",
+  imageUrl: "https://images.example.test/booked-event.jpg",
   category: "concert",
   startsAt: new Date("2030-10-10T19:00:00.000Z"),
   ticketPrice: 60,
@@ -139,6 +140,9 @@ describe("GET /api/bookings/me", () => {
         name: "Second Booked Event",
       },
     });
+    expect(res.body.bookings[1].event.imageUrl).toBe(
+      "https://images.example.test/booked-event.jpg"
+    );
     expect(res.body.bookings[0].bookedAt).toBeDefined();
     expect(res.body.bookings[0]).not.toHaveProperty("user");
     expect(res.body.bookings[0]).not.toHaveProperty("password");

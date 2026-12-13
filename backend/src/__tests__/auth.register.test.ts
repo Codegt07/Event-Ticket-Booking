@@ -1,5 +1,6 @@
 import path from "path";
 import dotenv from "dotenv";
+import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
 import app from "../app";
@@ -13,6 +14,8 @@ dotenv.config({
 
 const MONGO_URI = process.env.MONGO_URI_TEST;
 const REGISTER_URL = "/api/auth/register";
+const JWT_SECRET = "test-only-jwt-secret-for-auth-register-tests";
+const originalJwtSecret = process.env.JWT_SECRET;
 
 const validUser = {
   name: "Rahul Sharma",
@@ -23,6 +26,7 @@ const validUser = {
 const usersCollection = () => mongoose.connection.collection("users");
 
 beforeAll(async () => {
+  process.env.JWT_SECRET = JWT_SECRET;
   if (!MONGO_URI) {
     throw new Error("MONGO_URI_TEST is not set in .env.test");
   }
@@ -47,6 +51,11 @@ afterAll(async () => {
     await usersCollection().deleteMany({});
     await mongoose.connection.close();
   }
+  if (originalJwtSecret === undefined) {
+    delete process.env.JWT_SECRET;
+  } else {
+    process.env.JWT_SECRET = originalJwtSecret;
+  }
 });
 
 describe("POST /api/auth/register", () => {
@@ -62,6 +71,10 @@ describe("POST /api/auth/register", () => {
       expect(res.body.user.name).toBe(validUser.name);
       expect(res.body.user.email).toBe(validUser.email);
       expect(res.body.user.role).toBe("user");
+      expect(jwt.verify(res.body.token, JWT_SECRET)).toMatchObject({
+        sub: res.body.user.id ?? res.body.user._id,
+        role: "user",
+      });
     });
 
     it("should not expose the password in the response", async () => {
@@ -111,6 +124,10 @@ describe("POST /api/auth/register", () => {
 
       expect(res.status).toBe(201);
       expect(res.body.user.role).toBe("admin");
+      expect(jwt.verify(res.body.token, JWT_SECRET)).toMatchObject({
+        sub: res.body.user.id ?? res.body.user._id,
+        role: "admin",
+      });
       const saved = await usersCollection().findOne({ email: validUser.email });
       expect(saved?.role).toBe("admin");
     });

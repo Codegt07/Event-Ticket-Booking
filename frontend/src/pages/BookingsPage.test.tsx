@@ -30,6 +30,7 @@ const booking = {
     eventCode: "EVT-101",
     name: "Live in the Garden",
     venue: "Riverside Hall",
+    imageUrl: "https://images.example.test/garden.jpg",
     category: "concert",
     startsAt: "2030-07-14T19:00:00.000Z",
   },
@@ -63,6 +64,10 @@ describe("my bookings", () => {
       await screen.findByRole("heading", { name: "Live in the Garden" })
     ).toBeInTheDocument();
     expect(screen.getByText("Riverside Hall")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Live in the Garden" })).toHaveAttribute(
+      "src",
+      "https://images.example.test/garden.jpg"
+    );
     expect(screen.getByText("2 tickets")).toBeInTheDocument();
     expect(screen.getByText("151.00")).toBeInTheDocument();
     expect(mockFetch).toHaveBeenCalledWith(
@@ -111,6 +116,30 @@ describe("my bookings", () => {
       screen.getByRole("link", { name: /log in to view your bookings/i })
     ).toHaveAttribute("href", "/login");
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects admins away from bookings and hides the bookings navigation", async () => {
+    storedValues.set(
+      "moment.accessToken",
+      "header.eyJyb2xlIjoiYWRtaW4ifQ.signature"
+    );
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard." })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "My bookings" })
+    ).not.toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledWith(
+      "http://localhost:5000/api/events/mine",
+      expect.any(Object)
+    );
+    expect(mockFetch).not.toHaveBeenCalledWith(
+      "http://localhost:5000/api/bookings/me",
+      expect.any(Object)
+    );
   });
 
   it("shows an empty state when the user has no bookings", async () => {

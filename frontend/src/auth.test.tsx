@@ -43,20 +43,27 @@ afterEach(() => {
 
 describe("authentication screens", () => {
   it("submits login credentials, stores the token, and signs the user in", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({
-        message: "Login successful",
-        token: "test-access-token",
-        user: {
-          id: "user-1",
-          name: "Riley Hart",
-          email: "riley@example.com",
-          role: "user",
-        },
-      })
-    );
+    mockFetch
+      .mockResolvedValueOnce(
+        jsonResponse({
+          message: "Login successful",
+          token: "header.eyJyb2xlIjoidXNlciJ9.signature",
+          user: {
+            id: "user-1",
+            name: "Riley Hart",
+            email: "riley@example.com",
+            role: "user",
+          },
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ events: [] }));
     render(<App />);
 
+    expect(
+      screen.getByRole("complementary", {
+        name: "A good night starts with a moment",
+      })
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/email address/i), {
       target: { value: "riley@example.com" },
     });
@@ -78,9 +85,77 @@ describe("authentication screens", () => {
       );
     });
     expect(window.localStorage.getItem("moment.accessToken")).toBe(
-      "test-access-token"
+      "header.eyJyb2xlIjoidXNlciJ9.signature"
     );
-    expect(await screen.findByText(/welcome back, riley/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /find your next moment/i })
+    ).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      "http://localhost:5000/api/events/search",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("redirects an admin to the admin dashboard after login", async () => {
+    mockFetch
+      .mockResolvedValueOnce(
+        jsonResponse({
+          message: "Login successful",
+          token: "header.eyJyb2xlIjoiYWRtaW4ifQ.signature",
+          user: {
+            id: "admin-1",
+            name: "Riley Hart",
+            email: "riley@example.com",
+            role: "admin",
+          },
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "riley@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^log in$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard." })
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem("moment.accessToken")).toBe(
+      "header.eyJyb2xlIjoiYWRtaW4ifQ.signature"
+    );
+    await waitFor(() =>
+      expect(mockFetch).toHaveBeenNthCalledWith(
+        2,
+        "http://localhost:5000/api/events/mine",
+        expect.objectContaining({
+          headers: {
+            Authorization: "Bearer header.eyJyb2xlIjoiYWRtaW4ifQ.signature",
+          },
+          signal: expect.any(AbortSignal),
+        })
+      )
+    );
+  });
+
+  it("redirects an already signed-in admin away from login", async () => {
+    storedValues.set(
+      "moment.accessToken",
+      "header.eyJyb2xlIjoiYWRtaW4ifQ.signature"
+    );
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard." })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome back." })
+    ).not.toBeInTheDocument();
   });
 
   it("shows a clear login error when credentials are rejected", async () => {
@@ -120,22 +195,26 @@ describe("authentication screens", () => {
     expect(window.localStorage.getItem("moment.accessToken")).toBeNull();
   });
 
-  it("registers an account and offers a login confirmation", async () => {
+  it("registers a customer, signs them in, and opens event discovery", async () => {
     window.history.replaceState({}, "", "/register");
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse(
-        {
-          message: "User registered successfully",
-          user: {
-            id: "user-2",
-            name: "Sam Lee",
-            email: "sam@example.com",
+    mockFetch
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            message: "User registered successfully",
+            token: "header.eyJyb2xlIjoidXNlciJ9.signature",
+            user: {
+              id: "user-2",
+              name: "Sam Lee",
+              email: "sam@example.com",
+              role: "user",
+            },
           },
-        },
-        true,
-        201
+          true,
+          201
+        )
       )
-    );
+      .mockResolvedValueOnce(jsonResponse({ events: [] }));
     render(<App />);
 
     fireEvent.change(screen.getByLabelText(/full name/i), {
@@ -166,31 +245,55 @@ describe("authentication screens", () => {
       );
     });
     expect(
-      await screen.findByText(/account created\. log in to continue/i)
+      await screen.findByRole("heading", { name: /find your next moment/i })
     ).toBeInTheDocument();
+    expect(window.localStorage.getItem("moment.accessToken")).toBe(
+      "header.eyJyb2xlIjoidXNlciJ9.signature"
+    );
+  });
+
+  it("redirects an already signed-in customer away from registration", async () => {
+    window.history.replaceState({}, "", "/register");
+    storedValues.set(
+      "moment.accessToken",
+      "header.eyJyb2xlIjoidXNlciJ9.signature"
+    );
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: /find your next moment/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Create your account." })
+    ).not.toBeInTheDocument();
   });
 
   it("submits the selected event organizer role", async () => {
     window.history.replaceState({}, "", "/register");
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({
-        message: "User registered successfully",
-        user: {
-          id: "organizer-1",
-          name: "Sam Lee",
-          email: "sam@example.com",
-          role: "admin",
-        },
-      }, true, 201)
-    );
+    mockFetch
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            message: "User registered successfully",
+            token: "header.eyJyb2xlIjoiYWRtaW4ifQ.signature",
+            user: {
+              id: "organizer-1",
+              name: "Sam Lee",
+              email: "sam@example.com",
+              role: "admin",
+            },
+          },
+          true,
+          201
+        )
+      )
+      .mockResolvedValueOnce(jsonResponse({ events: [] }));
     render(<App />);
 
     fireEvent.change(screen.getByLabelText(/account type/i), {
       target: { value: "admin" },
     });
-    expect(
-      screen.getByText(/manage only events they create/i)
-    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/full name/i), {
       target: { value: "Sam Lee" },
     });
@@ -215,6 +318,12 @@ describe("authentication screens", () => {
         })
       );
     });
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard." })
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem("moment.accessToken")).toBe(
+      "header.eyJyb2xlIjoiYWRtaW4ifQ.signature"
+    );
   });
 
   it("shows registration validation errors from the API", async () => {
