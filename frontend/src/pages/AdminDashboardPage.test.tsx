@@ -128,7 +128,7 @@ describe("admin portal dashboard", () => {
     fireEvent.change(within(dialog).getByLabelText("Start date and time"), {
       target: { value: "2030-07-14T19:00" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Ticket price"), {
+    fireEvent.change(within(dialog).getByLabelText("Ticket price (INR)"), {
       target: { value: "45" },
     });
     fireEvent.change(within(dialog).getByLabelText("Available seats"), {

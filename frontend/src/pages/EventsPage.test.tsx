@@ -79,7 +79,7 @@ describe("event discovery", () => {
       await screen.findByRole("heading", { name: "Live in the Garden" })
     ).toBeInTheDocument();
     expect(screen.getByText("Riverside Hall")).toBeInTheDocument();
-    expect(screen.getByText("75.50")).toBeInTheDocument();
+    expect(screen.getByText("₹75.50")).toBeInTheDocument();
     expect(screen.getByText("per ticket")).toBeInTheDocument();
     expect(
       screen
@@ -322,10 +322,10 @@ describe("event discovery", () => {
     fireEvent.change(screen.getByLabelText("To"), {
       target: { value: "2030-07-31" },
     });
-    fireEvent.change(screen.getByLabelText("Minimum price"), {
+    fireEvent.change(screen.getByLabelText("Minimum price (INR)"), {
       target: { value: "25" },
     });
-    fireEvent.change(screen.getByLabelText("Maximum price"), {
+    fireEvent.change(screen.getByLabelText("Maximum price (INR)"), {
       target: { value: "100" },
     });
     fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));

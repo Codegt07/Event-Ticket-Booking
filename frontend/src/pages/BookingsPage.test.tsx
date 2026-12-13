@@ -69,7 +69,7 @@ describe("my bookings", () => {
       "https://images.example.test/garden.jpg"
     );
     expect(screen.getByText("2 tickets")).toBeInTheDocument();
-    expect(screen.getByText("151.00")).toBeInTheDocument();
+    expect(screen.getByText("₹151.00")).toBeInTheDocument();
     expect(mockFetch).toHaveBeenCalledWith(
       "http://localhost:5000/api/bookings/me",
       expect.objectContaining({

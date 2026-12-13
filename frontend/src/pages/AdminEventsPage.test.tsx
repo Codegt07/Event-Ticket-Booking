@@ -91,7 +91,7 @@ describe("admin event management", () => {
     fireEvent.change(screen.getByLabelText("Start date and time"), {
       target: { value: "2030-07-14T19:00" },
     });
-    fireEvent.change(screen.getByLabelText("Ticket price"), {
+    fireEvent.change(screen.getByLabelText("Ticket price (INR)"), {
       target: { value: "75.50" },
     });
     fireEvent.change(screen.getByLabelText("Available seats"), {
