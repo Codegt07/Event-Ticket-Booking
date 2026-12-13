@@ -135,6 +135,12 @@ npm run build
 npm run preview
 ```
 
+When deploying the frontend as a Render Static Site, set the root directory to
+`frontend`, the build command to `npm install && npm run build`, and the publish
+directory to `dist`. The `public/_redirects` file rewrites client-side routes to
+`index.html`, so refreshing a route such as `/events` or `/admin` loads the app
+instead of returning a 404.
+
 ## API overview
 
 Protected endpoints require `Authorization: Bearer <token>`. Admin event-management endpoints require an admin account; booking endpoints require a customer account.
