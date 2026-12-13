@@ -50,7 +50,7 @@ function toLocalDateTime(value: string) {
 }
 
 function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
-  const eventFormRef = useRef<HTMLFormElement>(null);
+  const editDialogRef = useRef<HTMLDialogElement>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [form, setForm] = useState<EventForm>(emptyForm);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
@@ -97,6 +97,25 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
     return () => controller.abort();
   }, [accessToken]);
 
+  useEffect(() => {
+    const dialog = editDialogRef.current;
+    if (!dialog) return;
+
+    if (editingEventId && !dialog.open) {
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
+    } else if (!editingEventId && dialog.open) {
+      if (typeof dialog.close === "function") {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
+    }
+  }, [editingEventId]);
+
   function updateField<Key extends keyof EventForm>(
     key: Key,
     value: EventForm[Key]
@@ -118,10 +137,6 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
     });
     setError(null);
     setNotice(null);
-    eventFormRef.current?.scrollIntoView?.({
-      behavior: "smooth",
-      block: "start",
-    });
   }
 
   function resetForm() {
@@ -135,6 +150,11 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
     submitEvent.preventDefault();
     setError(null);
     setNotice(null);
+
+    if (!editingEventId) {
+      setError("Select an event to edit before saving.");
+      return;
+    }
 
     const startsAt = new Date(form.startsAt);
     const ticketPrice = Number(form.ticketPrice);
@@ -162,28 +182,17 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
         ticketPrice,
         availableSeats,
       };
-      const response = editingEventId
-        ? await putJson<EventMutationResponse>(
-            `/api/events/${editingEventId}`,
-            payload,
-            { accessToken }
-          )
-        : await postJson<EventMutationResponse>("/api/events", payload, {
-            accessToken,
-          });
-
+      const response = await putJson<EventMutationResponse>(
+        `/api/events/${editingEventId}`,
+        payload,
+        { accessToken }
+      );
       setEvents((current) =>
-        editingEventId
-          ? current.map((event) =>
-              event.id === editingEventId ? response.event : event
-            )
-          : [response.event, ...current]
+        current.map((event) =>
+          event.id === editingEventId ? response.event : event
+        )
       );
-      setNotice(
-        editingEventId
-          ? "Event updated successfully."
-          : "Event created successfully."
-      );
+      setNotice("Event updated successfully.");
       setEditingEventId(null);
       setForm(emptyForm());
     } catch (requestError) {
@@ -277,153 +286,14 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
             Manage events.
           </h1>
           <p className="m-0 text-[17px] leading-[1.8] text-muted">
-            Create new listings and keep event details up to date.
+            Update event details and manage available seats.
           </p>
         </section>
 
-        {error && <FormNotice message={error} variant="error" />}
+        {error && !isEditing && <FormNotice message={error} variant="error" />}
         {notice && <FormNotice message={notice} variant="success" />}
 
-        <section className="border border-line bg-white p-7 max-[700px]:p-5">
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div>
-              <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
-                {isEditing ? "Update listing" : "New listing"}
-              </p>
-              <h2 className="mt-2 mb-0 font-editorial text-[30px] leading-tight text-ink">
-                {isEditing ? "Edit event details" : "Add an event"}
-              </h2>
-            </div>
-            {isEditing && (
-              <button
-                className="min-h-10 rounded-sm border border-line bg-white px-3 text-sm font-semibold text-muted hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
-                type="button"
-                onClick={resetForm}
-              >
-                Cancel edit
-              </button>
-            )}
-          </div>
-
-          <form
-            ref={eventFormRef}
-            className="grid gap-5"
-            onSubmit={handleSubmit}
-          >
-            <div className="grid grid-cols-2 gap-5 max-[700px]:grid-cols-1">
-              <FormField
-                id="event-code"
-                label="Event code"
-                required
-                value={form.eventCode}
-                onChange={(event) => updateField("eventCode", event.target.value)}
-              />
-              <FormField
-                id="event-name"
-                label="Event name"
-                required
-                value={form.name}
-                onChange={(event) => updateField("name", event.target.value)}
-              />
-              <FormField
-                id="event-venue"
-                label="Venue"
-                required
-                value={form.venue}
-                onChange={(event) => updateField("venue", event.target.value)}
-              />
-              <FormField
-                id="event-image-url"
-                label="Image URL (optional)"
-                type="url"
-                maxLength={2048}
-                placeholder="https://example.com/event-photo.jpg"
-                value={form.imageUrl}
-                onChange={(event) =>
-                  updateField("imageUrl", event.target.value)
-                }
-              />
-              <div className="grid gap-2">
-                <label
-                  className="text-sm font-semibold text-ink"
-                  htmlFor="event-category"
-                >
-                  Category
-                </label>
-                <select
-                  className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
-                  id="event-category"
-                  value={form.category}
-                  onChange={(event) => {
-                    const category = eventCategories.find(
-                      (option) => option.value === event.target.value
-                    );
-                    if (category) {
-                      updateField("category", category.value);
-                    }
-                  }}
-                >
-                  {eventCategories.map((category) => (
-                    <option key={category.value} value={category.value}>
-                      {category.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <FormField
-                id="event-starts-at"
-                label="Start date and time"
-                type="datetime-local"
-                required
-                value={form.startsAt}
-                onChange={(event) => updateField("startsAt", event.target.value)}
-              />
-              <FormField
-                id="event-ticket-price"
-                label="Ticket price (INR)"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={form.ticketPrice}
-                onChange={(event) =>
-                  updateField("ticketPrice", event.target.value)
-                }
-              />
-              <FormField
-                id="event-available-seats"
-                label="Available seats"
-                type="number"
-                min="0"
-                step="1"
-                required
-                value={form.availableSeats}
-                onChange={(event) =>
-                  updateField("availableSeats", event.target.value)
-                }
-              />
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <SubmitButton
-                loading={saving}
-                loadingLabel="Saving event..."
-              >
-                {isEditing ? "Save changes" : "Create event"}
-              </SubmitButton>
-              {!isEditing && (
-                <button
-                  className="min-h-[48px] rounded-sm border border-line bg-white px-5 text-sm font-semibold text-muted hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
-                  type="button"
-                  onClick={resetForm}
-                >
-                  Clear form
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
-
-        <section className="mt-12" aria-labelledby="managed-events-title">
+        <section aria-labelledby="managed-events-title">
           <div className="mb-5 flex items-end justify-between gap-4">
             <div>
               <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
@@ -457,7 +327,7 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
                 No upcoming events yet.
               </h3>
               <p className="m-0 text-[15px] text-muted">
-                Use the form above to publish the first event.
+                Use the Dashboard to create your first event.
               </p>
             </div>
           )}
@@ -598,6 +468,178 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
             </div>
           )}
         </section>
+
+        <dialog
+          ref={editDialogRef}
+          className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(720px,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-md border border-line bg-[#fffdfa] p-0 text-ink shadow-2xl backdrop:bg-black/55"
+          aria-labelledby="event-edit-title"
+          onCancel={(cancelEvent) => {
+            cancelEvent.preventDefault();
+            resetForm();
+          }}
+          onClick={(clickEvent) => {
+            if (clickEvent.target === clickEvent.currentTarget) {
+              resetForm();
+            }
+          }}
+        >
+          {isEditing && (
+            <>
+              <div className="flex items-start justify-between gap-5 border-b border-line px-7 py-5 max-[700px]:px-5">
+                <div>
+                  <p className="m-0 text-xs font-bold tracking-[1.5px] text-crimson uppercase">
+                    Update listing
+                  </p>
+                  <h2
+                    className="mt-2 mb-0 font-editorial text-[30px] leading-tight text-ink"
+                    id="event-edit-title"
+                  >
+                    Edit event details
+                  </h2>
+                </div>
+                <button
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-white text-xl text-ink hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-crimson-soft"
+                  type="button"
+                  aria-label="Close edit dialog"
+                  disabled={saving}
+                  onClick={resetForm}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+
+              <form
+                className="grid gap-5 px-7 py-6 max-[700px]:px-5"
+                onSubmit={handleSubmit}
+              >
+                {error && (
+                  <FormNotice
+                    className="m-0"
+                    message={error}
+                    variant="error"
+                  />
+                )}
+                <div className="grid grid-cols-2 gap-5 max-[700px]:grid-cols-1">
+                  <FormField
+                    id="event-code"
+                    label="Event code"
+                    required
+                    value={form.eventCode}
+                    onChange={(event) =>
+                      updateField("eventCode", event.target.value)
+                    }
+                  />
+                  <FormField
+                    id="event-name"
+                    label="Event name"
+                    required
+                    value={form.name}
+                    onChange={(event) =>
+                      updateField("name", event.target.value)
+                    }
+                  />
+                  <FormField
+                    id="event-venue"
+                    label="Venue"
+                    required
+                    value={form.venue}
+                    onChange={(event) =>
+                      updateField("venue", event.target.value)
+                    }
+                  />
+                  <FormField
+                    id="event-image-url"
+                    label="Image URL (optional)"
+                    type="url"
+                    maxLength={2048}
+                    placeholder="https://example.com/event-photo.jpg"
+                    value={form.imageUrl}
+                    onChange={(event) =>
+                      updateField("imageUrl", event.target.value)
+                    }
+                  />
+                  <div className="grid gap-2">
+                    <label
+                      className="text-sm font-semibold text-ink"
+                      htmlFor="event-category"
+                    >
+                      Category
+                    </label>
+                    <select
+                      className="min-h-12 w-full rounded-sm border border-[#ddd6d2] bg-white px-3 text-base text-ink outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson-wash"
+                      id="event-category"
+                      value={form.category}
+                      onChange={(event) => {
+                        const category = eventCategories.find(
+                          (option) => option.value === event.target.value
+                        );
+                        if (category) {
+                          updateField("category", category.value);
+                        }
+                      }}
+                    >
+                      {eventCategories.map((category) => (
+                        <option key={category.value} value={category.value}>
+                          {category.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <FormField
+                    id="event-starts-at"
+                    label="Start date and time"
+                    type="datetime-local"
+                    required
+                    value={form.startsAt}
+                    onChange={(event) =>
+                      updateField("startsAt", event.target.value)
+                    }
+                  />
+                  <FormField
+                    id="event-ticket-price"
+                    label="Ticket price (INR)"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={form.ticketPrice}
+                    onChange={(event) =>
+                      updateField("ticketPrice", event.target.value)
+                    }
+                  />
+                  <FormField
+                    id="event-available-seats"
+                    label="Available seats"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    value={form.availableSeats}
+                    onChange={(event) =>
+                      updateField("availableSeats", event.target.value)
+                    }
+                  />
+                </div>
+                <div className="flex justify-end gap-3 border-t border-line pt-5">
+                  <button
+                    className="min-h-11 rounded-sm border border-line bg-white px-4 text-sm font-semibold text-muted hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:opacity-70"
+                    type="button"
+                    disabled={saving}
+                    onClick={resetForm}
+                  >
+                    Cancel edit
+                  </button>
+                  <SubmitButton
+                    loading={saving}
+                    loadingLabel="Saving event..."
+                  >
+                    Save changes
+                  </SubmitButton>
+                </div>
+              </form>
+            </>
+          )}
+        </dialog>
       </main>
     </AdminPortalLayout>
   );
