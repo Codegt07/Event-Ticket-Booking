@@ -132,7 +132,21 @@ describe("admin event management", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: "Live in the Garden" });
+    const eventForm = screen.getByLabelText("Event code").closest("form");
+    if (!eventForm) {
+      throw new Error("Event form not found.");
+    }
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(eventForm, "scrollIntoView", {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: "smooth",
+      block: "start",
+    });
     fireEvent.change(screen.getByLabelText("Event name"), {
       target: { value: "Garden Sessions" },
     });
