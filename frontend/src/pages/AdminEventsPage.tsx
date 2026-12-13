@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   AdminPortalDenied,
@@ -50,6 +50,7 @@ function toLocalDateTime(value: string) {
 }
 
 function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
+  const eventFormRef = useRef<HTMLFormElement>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [form, setForm] = useState<EventForm>(emptyForm);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
@@ -117,6 +118,10 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
     });
     setError(null);
     setNotice(null);
+    eventFormRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   function resetForm() {
@@ -300,7 +305,11 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
             )}
           </div>
 
-          <form className="grid gap-5" onSubmit={handleSubmit}>
+          <form
+            ref={eventFormRef}
+            className="grid gap-5"
+            onSubmit={handleSubmit}
+          >
             <div className="grid grid-cols-2 gap-5 max-[700px]:grid-cols-1">
               <FormField
                 id="event-code"
