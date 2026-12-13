@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -65,60 +66,22 @@ describe("admin event management", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("creates an event and sends the admin token", async () => {
+  it("keeps event creation off the event management page", async () => {
     storedValues.set("moment.accessToken", adminToken);
-    const createdEvent = { ...event, id: "event-2" };
-    mockFetch
-      .mockResolvedValueOnce(jsonResponse({ events: [] }))
-      .mockResolvedValueOnce(
-        jsonResponse({ message: "Event created successfully", event: createdEvent }, 201)
-      );
+    mockFetch.mockResolvedValueOnce(jsonResponse({ events: [] }));
     render(<App />);
 
     await screen.findByText("No upcoming events yet.");
-    fireEvent.change(screen.getByLabelText("Event code"), {
-      target: { value: "EVT-102" },
-    });
-    fireEvent.change(screen.getByLabelText("Event name"), {
-      target: { value: "Live in the Garden" },
-    });
-    fireEvent.change(screen.getByLabelText("Venue"), {
-      target: { value: "Riverside Hall" },
-    });
-    fireEvent.change(screen.getByLabelText("Image URL (optional)"), {
-      target: { value: "https://images.example.test/garden.jpg" },
-    });
-    fireEvent.change(screen.getByLabelText("Start date and time"), {
-      target: { value: "2030-07-14T19:00" },
-    });
-    fireEvent.change(screen.getByLabelText("Ticket price (INR)"), {
-      target: { value: "75.50" },
-    });
-    fireEvent.change(screen.getByLabelText("Available seats"), {
-      target: { value: "18" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create event" }));
-
     expect(
-      await screen.findByRole("heading", { name: "Live in the Garden" })
-    ).toBeInTheDocument();
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Event created successfully."
-    );
-    expect(mockFetch).toHaveBeenNthCalledWith(
-      2,
-      "http://localhost:5000/api/events",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: `Bearer ${adminToken}`,
-        }),
-        body: expect.stringContaining('"imageUrl":"https://images.example.test/garden.jpg"'),
-      })
-    );
+      screen.queryByRole("heading", { name: "Add an event" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create event" })
+    ).not.toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("updates and deletes an event with confirmation", async () => {
+  it("opens a prefilled edit modal and updates or deletes the event", async () => {
     storedValues.set("moment.accessToken", adminToken);
     const updatedEvent = { ...event, name: "Garden Sessions" };
     mockFetch
@@ -132,26 +95,21 @@ describe("admin event management", () => {
     render(<App />);
 
     await screen.findByRole("heading", { name: "Live in the Garden" });
-    const eventForm = screen.getByLabelText("Event code").closest("form");
-    if (!eventForm) {
-      throw new Error("Event form not found.");
-    }
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(eventForm, "scrollIntoView", {
-      configurable: true,
-      value: scrollIntoView,
-    });
-
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect(scrollIntoView).toHaveBeenCalledWith({
-      behavior: "smooth",
-      block: "start",
+    const dialog = await screen.findByRole("dialog", {
+      name: "Edit event details",
     });
-    fireEvent.change(screen.getByLabelText("Event name"), {
+    expect(within(dialog).getByLabelText("Event name")).toHaveValue(
+      "Live in the Garden"
+    );
+    fireEvent.change(within(dialog).getByLabelText("Event name"), {
       target: { value: "Garden Sessions" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Save changes" })
+    );
     await screen.findByRole("heading", { name: "Garden Sessions" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(
