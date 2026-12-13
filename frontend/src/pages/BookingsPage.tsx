@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { FormNotice } from "../components/FormNotice";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteShell } from "../components/SiteShell";
 import { getJson, postJson } from "../lib/api";
 import { formatEventDate, formatTicketPrice } from "../lib/format";
+import { getUserRole } from "../lib/auth";
 import type {
   Booking,
   BookingStatus,
@@ -32,8 +33,7 @@ function canCancelBooking(booking: Booking) {
   );
 }
 
-export default function BookingsPage() {
-  const accessToken = window.localStorage.getItem("moment.accessToken");
+function MyBookings({ accessToken }: { accessToken: string | null }) {
   const [bookingsState, setBookingsState] = useState<BookingsState>(() =>
     accessToken ? { status: "loading" } : { status: "unauthenticated" }
   );
@@ -197,76 +197,97 @@ export default function BookingsPage() {
             >
               {bookingsState.bookings.map((booking) => (
                 <article
-                  className="border border-line bg-white px-7 py-[25px] max-[700px]:px-[18px] max-[700px]:py-[22px]"
+                  className="grid overflow-hidden border border-line bg-white md:grid-cols-[240px_minmax(0,1fr)]"
                   key={booking.id}
                 >
-                  <div className="flex items-start justify-between gap-6 max-[700px]:flex-col-reverse max-[700px]:gap-[13px]">
-                    <div>
-                      <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
-                        Booking {booking.id.slice(-6)}
-                      </p>
-                      <h2 className="mt-[7px] mb-[5px] font-editorial text-[28px] leading-[1.2] text-ink max-[700px]:text-[25px]">
-                        {booking.event?.name ?? "Event details unavailable"}
-                      </h2>
-                      {booking.event && (
-                        <p className="m-0 text-[15px] text-muted">
-                          {booking.event.venue}
+                  {booking.event?.imageUrl ? (
+                    <img
+                      className="h-full min-h-[220px] w-full object-cover max-[700px]:h-[190px] max-[700px]:min-h-0"
+                      src={booking.event.imageUrl}
+                      alt={booking.event.name}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div
+                      className="grid min-h-[220px] place-items-center bg-[linear-gradient(135deg,#f6dfdd_0%,#f0c9c4_52%,#d99891_100%)] max-[700px]:min-h-[150px]"
+                      aria-hidden="true"
+                    >
+                      <span className="font-editorial text-[72px] text-white/75">
+                        ✳
+                      </span>
+                    </div>
+                  )}
+                  <div className="min-w-0 px-7 py-[25px] max-[700px]:px-[18px] max-[700px]:py-[22px]">
+                    <div className="flex items-start justify-between gap-6 max-[700px]:flex-col-reverse max-[700px]:gap-[13px]">
+                      <div>
+                        <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
+                          Booking {booking.id.slice(-6)}
                         </p>
-                      )}
+                        <h2 className="mt-[7px] mb-[5px] font-editorial text-[28px] leading-[1.2] text-ink max-[700px]:text-[25px]">
+                          {booking.event?.name ?? "Event details unavailable"}
+                        </h2>
+                        {booking.event && (
+                          <p className="m-0 text-[15px] text-muted">
+                            {booking.event.venue}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`flex-none rounded-full px-2.5 py-[7px] text-xs font-bold tracking-[0.4px] uppercase ${
+                          booking.status === "confirmed"
+                            ? "bg-[#edf7f0] text-[#23613c]"
+                            : "bg-crimson-wash text-[#912235]"
+                        }`}
+                      >
+                        {booking.status === "confirmed"
+                          ? "Confirmed"
+                          : "Cancelled"}
+                      </span>
                     </div>
-                    <span
-                      className={`flex-none rounded-full px-2.5 py-[7px] text-xs font-bold tracking-[0.4px] uppercase ${
-                        booking.status === "confirmed"
-                          ? "bg-[#edf7f0] text-[#23613c]"
-                          : "bg-crimson-wash text-[#912235]"
-                      }`}
-                    >
-                      {booking.status === "confirmed" ? "Confirmed" : "Cancelled"}
-                    </span>
+
+                    {booking.event && (
+                      <p className="mt-[14px] mb-0 text-[15px] text-muted">
+                        <time dateTime={booking.event.startsAt}>
+                          {formatEventDate(booking.event.startsAt)}
+                        </time>
+                      </p>
+                    )}
+
+                    <div className="mt-[22px] grid grid-cols-3 gap-[18px] border-t border-line pt-[17px] max-[700px]:grid-cols-2 max-[700px]:gap-4">
+                      <div className="grid gap-[5px]">
+                        <span className="text-[13px] text-muted">Tickets</span>
+                        <strong className="text-[15px] font-bold text-ink">
+                          {booking.tickets}{" "}
+                          {booking.tickets === 1 ? "ticket" : "tickets"}
+                        </strong>
+                      </div>
+                      <div className="grid gap-[5px]">
+                        <span className="text-[13px] text-muted">Total</span>
+                        <strong className="text-[15px] font-bold text-ink">
+                          {formatTicketPrice(booking.totalPrice)}
+                        </strong>
+                      </div>
+                      <div className="grid gap-[5px] max-[700px]:col-span-full">
+                        <span className="text-[13px] text-muted">Booked</span>
+                        <strong className="text-[15px] font-bold text-ink">
+                          {formatEventDate(booking.bookedAt)}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {canCancelBooking(booking) && (
+                      <button
+                        className="mt-[21px] min-h-[42px] cursor-pointer rounded-sm border border-[#d8b8ba] bg-white px-[14px] text-sm font-bold text-crimson transition hover:border-crimson hover:bg-[#fff5f6] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-70"
+                        type="button"
+                        disabled={cancellingId === booking.id}
+                        onClick={() => handleCancellation(booking.id)}
+                      >
+                        {cancellingId === booking.id
+                          ? "Cancelling..."
+                          : "Cancel booking"}
+                      </button>
+                    )}
                   </div>
-
-                  {booking.event && (
-                    <p className="mt-[14px] mb-0 text-[15px] text-muted">
-                      <time dateTime={booking.event.startsAt}>
-                        {formatEventDate(booking.event.startsAt)}
-                      </time>
-                    </p>
-                  )}
-
-                  <div className="mt-[22px] grid grid-cols-3 gap-[18px] border-t border-line pt-[17px] max-[700px]:grid-cols-2 max-[700px]:gap-4">
-                    <div className="grid gap-[5px]">
-                      <span className="text-[13px] text-muted">Tickets</span>
-                      <strong className="text-[15px] font-bold text-ink">
-                        {booking.tickets}{" "}
-                        {booking.tickets === 1 ? "ticket" : "tickets"}
-                      </strong>
-                    </div>
-                    <div className="grid gap-[5px]">
-                      <span className="text-[13px] text-muted">Total</span>
-                      <strong className="text-[15px] font-bold text-ink">
-                        {formatTicketPrice(booking.totalPrice)}
-                      </strong>
-                    </div>
-                    <div className="grid gap-[5px] max-[700px]:col-span-full">
-                      <span className="text-[13px] text-muted">Booked</span>
-                      <strong className="text-[15px] font-bold text-ink">
-                        {formatEventDate(booking.bookedAt)}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {canCancelBooking(booking) && (
-                    <button
-                      className="mt-[21px] min-h-[42px] cursor-pointer rounded-sm border border-[#d8b8ba] bg-white px-[14px] text-sm font-bold text-crimson transition hover:border-crimson hover:bg-[#fff5f6] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-70"
-                      type="button"
-                      disabled={cancellingId === booking.id}
-                      onClick={() => handleCancellation(booking.id)}
-                    >
-                      {cancellingId === booking.id
-                        ? "Cancelling..."
-                        : "Cancel booking"}
-                    </button>
-                  )}
                 </article>
               ))}
             </section>
@@ -274,4 +295,13 @@ export default function BookingsPage() {
       </main>
     </SiteShell>
   );
+}
+
+export default function BookingsPage() {
+  const accessToken = window.localStorage.getItem("moment.accessToken");
+  if (getUserRole(accessToken) === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return <MyBookings accessToken={accessToken} />;
 }

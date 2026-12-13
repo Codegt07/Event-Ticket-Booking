@@ -349,18 +349,31 @@ export default function EventsPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className="px-[5.3%] pt-[58px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-8 max-[700px]:pb-[62px]">
-        <section className="mb-8 max-w-[760px] max-[700px]:mb-6">
-          <p className="m-0 text-xs font-bold tracking-[1.65px] text-crimson uppercase">
-            Make a plan worth leaving home for
-          </p>
-          <h1 className="mt-[14px] mb-4 font-editorial text-[clamp(44px,5.5vw,72px)] leading-[1.06] tracking-[-2.6px] text-ink max-[700px]:text-[clamp(42px,11vw,58px)] max-[700px]:tracking-[-1.8px]">
-            Find your next moment.
-          </h1>
-          <p className="m-0 max-w-[610px] text-[17px] leading-[1.8] text-muted max-[700px]:text-base">
-            From live music to new ideas, explore what’s happening and make
-            room for a great night out.
-          </p>
+      <main className="px-[5.3%] pt-[38px] pb-24 max-[1020px]:px-[2%] max-[700px]:px-0 max-[700px]:pt-6 max-[700px]:pb-[62px]">
+        <section className="relative mb-7 flex min-h-[330px] items-end overflow-hidden rounded-sm bg-ink px-8 py-8 shadow-[0_20px_60px_rgb(52_24_28_/_15%)] sm:min-h-[380px] sm:px-11 sm:py-10 max-[700px]:min-h-[300px] max-[700px]:px-5 max-[700px]:py-6">
+          <img
+            className="absolute inset-0 size-full object-cover"
+            src="https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1800&q=90"
+            alt="A crowd at a live event"
+            fetchPriority="high"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1c1114]/85 via-[#1c1114]/55 to-[#1c1114]/10 max-[700px]:bg-gradient-to-t max-[700px]:from-[#1c1114]/85 max-[700px]:via-[#1c1114]/40 max-[700px]:to-transparent" />
+          <div className="relative z-10 max-w-[690px]">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-[11px] font-bold tracking-[1.55px] text-white/90 uppercase backdrop-blur-sm">
+              <span className="size-1.5 rounded-full bg-[#ffb7bd]" aria-hidden="true" />
+              A plan worth leaving home for
+            </p>
+            <h1 className="m-0 font-editorial text-[clamp(44px,6vw,76px)] leading-[0.98] tracking-[-2.8px] text-white max-[700px]:text-[clamp(42px,11vw,58px)] max-[700px]:tracking-[-1.8px]">
+              Find your next <em className="font-normal text-[#ffc3c8]">moment.</em>
+            </h1>
+            <p className="mt-4 mb-0 max-w-[570px] text-[15px] leading-7 text-white/80 sm:text-base">
+              From live music to new ideas, explore what’s happening and make
+              room for a great night out.
+            </p>
+          </div>
+          <span className="absolute top-7 right-7 hidden rounded-full border border-white/30 bg-black/20 px-4 py-2 text-xs font-semibold tracking-wide text-white/90 backdrop-blur sm:inline-flex">
+            LIVE · LOCAL · UNFORGETTABLE
+          </span>
         </section>
 
         <EventFiltersForm

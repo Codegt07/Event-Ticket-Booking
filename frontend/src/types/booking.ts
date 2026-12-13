@@ -7,6 +7,7 @@ export type BookingEvent = {
   eventCode: string;
   name: string;
   venue: string;
+  imageUrl?: string;
   category: EventCategory;
   startsAt: string;
 };

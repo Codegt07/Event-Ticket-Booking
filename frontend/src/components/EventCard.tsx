@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { FormField } from "./FormField";
 import { FormNotice } from "./FormNotice";
@@ -28,6 +28,7 @@ export function EventCard({
   const [availableSeats, setAvailableSeats] = useState(event.availableSeats);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [tickets, setTickets] = useState("1");
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
   const [bookingPending, setBookingPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -35,6 +36,9 @@ export function EventCard({
     eventCategories.find((category) => category.value === event.category)
       ?.label ?? event.category;
   const userRole = getUserRole(accessToken);
+  const eventHasStarted = Date.parse(event.startsAt) <= currentTime;
+  const canBook = availableSeats > 0 && !eventHasStarted;
+  const unavailableLabel = eventHasStarted ? "Event started" : "Sold out";
   const showImage = Boolean(event.imageUrl && failedImageUrl !== event.imageUrl);
   const articleClassName = featured
     ? "group grid min-h-[390px] grid-cols-1 overflow-hidden border border-line bg-white shadow-[0_18px_48px_rgb(73_41_35_/_8%)] transition duration-200 hover:border-[#e4c3c4] hover:shadow-[0_24px_54px_rgb(73_41_35_/_13%)] min-[701px]:grid-cols-[1.08fr_0.92fr]"
@@ -56,9 +60,32 @@ export function EventCard({
     : "m-0 text-[13px] leading-5 text-muted";
   const priceClassName = featured ? "mt-7 pt-5" : "mt-auto pt-4";
 
+  useEffect(() => {
+    const timeUntilStart = Date.parse(event.startsAt) - Date.now();
+    if (timeUntilStart <= 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.min(timeUntilStart, 30_000)
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [event.startsAt, currentTime]);
+
   async function handleBooking(eventSubmit: FormEvent<HTMLFormElement>) {
     eventSubmit.preventDefault();
     const ticketCount = Number(tickets);
+    if (Date.parse(event.startsAt) <= Date.now()) {
+      setCurrentTime(Date.now());
+      setError("This event has already started.");
+      return;
+    }
+    if (availableSeats < 1) {
+      setError("This event is sold out.");
+      return;
+    }
     if (!accessToken) {
       setError("Log in before booking tickets.");
       return;
@@ -186,51 +213,62 @@ export function EventCard({
             variant="success"
           />
         )}
-        {availableSeats > 0 ? (
-          userRole === "admin" ? (
-            <p className="mt-4 mb-0 border-t border-line pt-3 text-[13px] leading-5 text-muted">
-              Organizer accounts can’t book tickets.
-            </p>
-          ) : userRole === "user" ? (
-            <form
-              className="mt-4 grid grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] items-end gap-3"
-              onSubmit={handleBooking}
-            >
-              <FormField
-                id={`tickets-${event.id}`}
-                label="Tickets"
-                type="number"
-                min="1"
-                max={availableSeats}
-                step="1"
-                required
-                value={tickets}
-                onChange={(inputEvent) => setTickets(inputEvent.target.value)}
-              />
-              <button
-                className="inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-75"
-                type="submit"
-                disabled={bookingPending}
-              >
-                {bookingPending ? "Booking..." : "Book tickets"}
-                <span className="text-base font-normal" aria-hidden="true">
-                  ↗
-                </span>
-              </button>
-            </form>
-          ) : (
-            <Link
-              className="mt-4 inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white no-underline transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
-              to="/login"
-              state={{ notice: "Log in to book this event." }}
-            >
-              Log in to book
-            </Link>
-          )
-        ) : (
-          <p className="mt-4 mb-0 text-sm font-bold text-crimson">
-            This event is sold out.
+        {userRole === "admin" ? (
+          <p className="mt-4 mb-0 border-t border-line pt-3 text-[13px] leading-5 text-muted">
+            {eventHasStarted
+              ? "This event has started."
+              : availableSeats === 0
+                ? "This event is sold out."
+                : "Organizer accounts can’t book tickets."}
           </p>
+        ) : userRole === "user" ? (
+          <form
+            className="mt-4 grid grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] items-end gap-3"
+            onSubmit={handleBooking}
+          >
+            <FormField
+              id={`tickets-${event.id}`}
+              label="Tickets"
+              type="number"
+              min="1"
+              max={availableSeats}
+              step="1"
+              required
+              disabled={!canBook}
+              value={tickets}
+              onChange={(inputEvent) => setTickets(inputEvent.target.value)}
+            />
+            <button
+              className="inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-not-allowed disabled:opacity-60"
+              type="submit"
+              disabled={bookingPending || !canBook}
+            >
+              {bookingPending
+                ? "Booking..."
+                : canBook
+                  ? "Book tickets"
+                  : unavailableLabel}
+              <span className="text-base font-normal" aria-hidden="true">
+                ↗
+              </span>
+            </button>
+          </form>
+        ) : canBook ? (
+          <Link
+            className="mt-4 inline-flex min-h-[43px] items-center justify-center gap-[9px] rounded-sm border border-crimson bg-crimson px-3 text-center text-[13px] font-bold text-white no-underline transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
+            to="/login"
+            state={{ notice: "Log in to book this event." }}
+          >
+            Log in to book
+          </Link>
+        ) : (
+          <button
+            className="mt-4 inline-flex min-h-[43px] cursor-not-allowed items-center justify-center rounded-sm border border-line bg-[#f7f4f2] px-3 text-center text-[13px] font-bold text-muted"
+            type="button"
+            disabled
+          >
+            {unavailableLabel}
+          </button>
         )}
       </div>
     </article>

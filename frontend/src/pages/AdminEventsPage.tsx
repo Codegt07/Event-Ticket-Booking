@@ -54,9 +54,14 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
   const [form, setForm] = useState<EventForm>(emptyForm);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
+  const [addingSeatsEventId, setAddingSeatsEventId] = useState<string | null>(
+    null
+  );
+  const [seatsToAdd, setSeatsToAdd] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [addingSeats, setAddingSeats] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -216,6 +221,41 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
       );
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handleAddSeats(eventId: string) {
+    const seats = Number(seatsToAdd);
+    if (!Number.isInteger(seats) || seats < 1) {
+      setError("Enter a positive whole number of seats.");
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setAddingSeats(true);
+    try {
+      const response = await postJson<EventMutationResponse>(
+        `/api/events/${eventId}/add-seats`,
+        { seats },
+        { accessToken }
+      );
+      setEvents((current) =>
+        current.map((event) =>
+          event.id === eventId ? response.event : event
+        )
+      );
+      setNotice("Seats added successfully.");
+      setAddingSeatsEventId(null);
+      setSeatsToAdd("");
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to add seats. Please try again."
+      );
+    } finally {
+      setAddingSeats(false);
     }
   }
 
@@ -461,6 +501,23 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
                       Edit
                     </button>
                     <button
+                      className="min-h-10 rounded-sm border border-line bg-white px-4 text-sm font-bold text-ink hover:border-crimson hover:text-crimson focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:opacity-70"
+                      type="button"
+                      disabled={addingSeats}
+                      onClick={() => {
+                        setAddingSeatsEventId((current) =>
+                          current === event.id ? null : event.id
+                        );
+                        setSeatsToAdd("");
+                        setError(null);
+                        setNotice(null);
+                      }}
+                    >
+                      {addingSeatsEventId === event.id
+                        ? "Close add seats"
+                        : "Add seats"}
+                    </button>
+                    <button
                       className="min-h-10 rounded-sm border border-[#e7c7cb] bg-white px-4 text-sm font-bold text-crimson hover:bg-[#fff5f6] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft"
                       type="button"
                       onClick={() => setEventToDelete(event)}
@@ -495,6 +552,38 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
                       </div>
                     )}
                   </div>
+                  {addingSeatsEventId === event.id && (
+                    <form
+                      className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4"
+                      aria-label={`Add seats to ${event.name}`}
+                      onSubmit={(submitEvent) => {
+                        submitEvent.preventDefault();
+                        void handleAddSeats(event.id);
+                      }}
+                    >
+                      <div className="w-full max-w-[190px]">
+                        <FormField
+                          id={`seats-to-add-${event.id}`}
+                          label="Seats to add"
+                          type="number"
+                          min="1"
+                          step="1"
+                          required
+                          value={seatsToAdd}
+                          onChange={(inputEvent) =>
+                            setSeatsToAdd(inputEvent.target.value)
+                          }
+                        />
+                      </div>
+                      <button
+                        className="inline-flex min-h-12 items-center justify-center rounded-sm bg-crimson px-5 text-sm font-bold text-white transition hover:bg-crimson-dark focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-crimson-soft disabled:cursor-wait disabled:opacity-75"
+                        type="submit"
+                        disabled={addingSeats}
+                      >
+                        {addingSeats ? "Adding seats..." : "Confirm add seats"}
+                      </button>
+                    </form>
+                  )}
                 </article>
               ))}
             </div>

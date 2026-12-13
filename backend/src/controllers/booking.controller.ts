@@ -139,7 +139,7 @@ export const getMyBookings = async (req: Request, res: Response) => {
   });
   const events = await Event.find({
     _id: { $in: bookings.map((booking) => booking.event) },
-  }).select("eventCode name venue category startsAt");
+  }).select("eventCode name venue imageUrl category startsAt");
   const eventsById = new Map(
     events.map((event) => [event._id.toString(), event])
   );
@@ -156,6 +156,7 @@ export const getMyBookings = async (req: Request, res: Response) => {
               eventCode: event.eventCode,
               name: event.name,
               venue: event.venue,
+              ...(event.imageUrl ? { imageUrl: event.imageUrl } : {}),
               category: event.category,
               startsAt: event.startsAt,
             }
