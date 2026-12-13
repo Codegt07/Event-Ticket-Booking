@@ -371,7 +371,7 @@ function AdminEventsDashboard({ accessToken }: { accessToken: string }) {
               />
               <FormField
                 id="event-ticket-price"
-                label="Ticket price"
+                label="Ticket price (INR)"
                 type="number"
                 min="0"
                 step="0.01"

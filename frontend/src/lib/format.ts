@@ -7,7 +7,9 @@ const eventDateFormatter = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
-const priceFormatter = new Intl.NumberFormat(undefined, {
+const priceFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });

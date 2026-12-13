@@ -240,7 +240,7 @@ function EventFiltersForm({
           />
           <FormField
             id="event-min-price"
-            label="Minimum price"
+            label="Minimum price (INR)"
             type="number"
             min="0"
             step="0.01"
@@ -250,7 +250,7 @@ function EventFiltersForm({
           />
           <FormField
             id="event-max-price"
-            label="Maximum price"
+            label="Maximum price (INR)"
             type="number"
             min="0"
             step="0.01"
