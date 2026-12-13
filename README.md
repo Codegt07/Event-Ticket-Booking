@@ -6,7 +6,7 @@ Moment is a full-stack event discovery and ticket booking application. Customers
 
 - Customer and admin registration and login with JWT authentication.
 - Browse upcoming events and search by name, venue, category, date range and ticket price.
-- Book available tickets; booking totals preserve the ticket price at the time of booking.
+- Ticket prices and booking totals are displayed in Indian rupees (INR, ₹); booking totals preserve the ticket price at the time of booking.
 - View personal bookings and cancel eligible bookings before the event starts.
 - Admin dashboard to create, edit and delete owned events, and add seats.
 - Unique event codes, whole-number seat counts and booking validation.
@@ -150,7 +150,7 @@ Protected endpoints require `Authorization: Bearer <token>`. Admin event-managem
 | `GET` | `/api/bookings/me` | List the authenticated user's bookings |
 | `POST` | `/api/bookings/:id/cancel` | Cancel an eligible booking |
 
-Search filters are passed as query parameters: `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice` and `maxPrice`.
+Search filters are passed as query parameters: `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice` and `maxPrice`. Ticket prices and price filter values are amounts in INR.
 
 ## Tests and build report
 
@@ -160,7 +160,7 @@ The following results were verified on **December 13, 2026**:
 | --- | --- | --- |
 | Backend | `npm test` (run in `backend/`) | 12 suites passed; 123 tests passed |
 | Backend | `npm run build` (run in `backend/`) | Passed |
-| Frontend | `npm test` (run in `frontend/`) | 6 test files passed; 36 tests passed |
+| Frontend | `npm test` (run in `frontend/`) | 7 test files passed; 38 tests passed |
 | Frontend | `npm run lint` (run in `frontend/`) | Passed |
 | Frontend | `npm run build` (run in `frontend/`) | Passed |
 
