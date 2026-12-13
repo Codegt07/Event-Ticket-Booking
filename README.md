@@ -56,6 +56,10 @@ Admin is an account type available during registration; the app does not require
 
 ![Admin event management page](screenshots/admin-events.png)
 
+### Admin edit-event dialog
+
+![Admin edit-event dialog](screenshots/admin-edit-event-modal.png)
+
 ### Admin add-event dialog
 
 ![Admin add-event dialog](screenshots/admin-add-event-modal.png)
